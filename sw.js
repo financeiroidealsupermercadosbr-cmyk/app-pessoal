@@ -1,6 +1,6 @@
 // Guarda os arquivos do app. Os dados vêm sempre do banco (nunca passam por aqui).
 // A CADA PUBLICAÇÃO: suba o número da versão, senão o celular não recebe o aviso.
-const VERSAO = 'pessoal-v2';
+const VERSAO = 'pessoal-v3';
 const ARQUIVOS = [
   './', 'index.html', 'app.css', 'manifest.webmanifest',
   'js/app.js', 'js/base.js', 'js/dados.js', 'js/folhas.js', 'js/icones.js', 'js/regras.js', 'js/telas.js',
@@ -26,7 +26,10 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSAO).map((k) => caches.delete(k)))));
+  // claim: já na primeira abertura a página fica controlada, para a próxima versão avisar.
+  e.waitUntil(caches.keys()
+    .then((ks) => Promise.all(ks.filter((k) => k !== VERSAO).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
 
 self.addEventListener('message', (e) => { if (e.data === 'ATUALIZAR') self.skipWaiting(); });
