@@ -1,7 +1,7 @@
 // Folhas de demandas e metas: ver antes de editar, anotar, editar.
 import * as R from './regras.js';
 import { S, sb, esc, hoje, ok, salvar, avisar, guardar, ler as lerLocal, falhaDeRede, semRede } from './base.js';
-import { COLUNAS_DEMANDA } from './dados.js';
+import { COLUNAS_DEMANDA, ordenar, marcacao, ligarPassos } from './passos.js';
 import { bolinhas, selo, artigoOutro, DUAS_LINHAS } from './partes.js';
 import {
   abrir, fecharFolha, mudou, erro, campo, numero, chips, escolha, texto, interruptor, ligado,
@@ -18,7 +18,21 @@ function falhou(e, frase = 'Não deu para abrir. Tente de novo.') {
 }
 
 /* ---------- Ver demanda (só leitura) ---------- */
-export function verDemanda(d) {
+export async function verDemanda(d, { dividir = false } = {}) {
+  let passos = d.passos;
+  if (!passos) {
+    try {
+      passos = ordenar(await sb.from('demandas').select(COLUNAS_DEMANDA).eq('pai_id', d.id).then(ok));
+    } catch (e) {
+      falhou(e);
+      return;
+    }
+  }
+  passos = passos.map((p) => ({ ...p }));
+  d = { ...d, passos };
+  // o passo herda o dono: só quem é dono consegue incluir
+  const podeAdicionar = d.dono_id === S.eu;
+  const comPassos = passos.length > 0 || dividir;
   const a = R.visualArea(S.areas, d.area);
   const form = abrir('Demanda', `
     <div class="cartao">
@@ -30,8 +44,9 @@ export function verDemanda(d) {
       ${S.casalId ? dado('Compartilhada', d.casal_id ? `<span style="display: flex; align-items: center; gap: 8px">${bolinhas()}Com ${esc(d.dono_id === S.eu ? artigoOutro() : 'você')}</span>` : 'Não') : ''}
       ${dado('Criada em', dataLonga(R.dataSP(d.criado_em)))}
     </div>
+    ${comPassos ? marcacao(podeAdicionar) : ''}
     <div data-acoes style="display: flex; flex-direction: column; gap: 10px">
-      <button type="button" class="principal" data-concluir>${d.feita ? 'Marcar como pendente' : 'Concluir'}</button>
+      ${passos.length ? '' : `<button type="button" class="principal" data-concluir>${d.feita ? 'Marcar como pendente' : 'Concluir'}</button>`}
       <div class="dupla"><button type="button" class="secundario azul" data-editar>Editar</button><button type="button" class="secundario perigo" data-apagar>Apagar</button></div>
     </div>`);
 
@@ -41,13 +56,18 @@ export function verDemanda(d) {
       if (alvo) alvo.textContent = data?.[0]?.titulo || 'Meta não disponível';
     });
   }
-  form.querySelector('[data-concluir]').addEventListener('click', async (e) => {
+  form.querySelector('[data-concluir]')?.addEventListener('click', async (e) => {
     e.currentTarget.disabled = true;
     if (await salvar(() => sb.from('demandas').update({ feita: !d.feita }).eq('id', d.id))) { fecharFolha(); mudou(); }
     else e.target.disabled = false;
   });
   form.querySelector('[data-editar]').addEventListener('click', () => editarDemanda(d));
-  confirmarApagar(form, form.querySelector('[data-apagar]'), 'Apagar esta demanda?',
+  if (comPassos) {
+    // com passos, quem conclui a principal é o banco
+    const bloco = ligarPassos(form, d, passos, { aoMudarQuantidade: () => form.querySelector('[data-concluir]')?.remove() });
+    if (dividir && !passos.length) bloco.abrirNovo();
+  }
+  confirmarApagar(form, form.querySelector('[data-apagar]'), passos.length ? 'Apagar esta demanda e os passos?' : 'Apagar esta demanda?',
     () => salvar(() => sb.from('demandas').delete().eq('id', d.id)));
 }
 
@@ -108,23 +128,28 @@ export async function editarDemanda(d) {
       ${S.casalId ? interruptor('Compartilhar com o casal', 'casal', d.casal_id, meu ? '' : 'disabled') : ''}
     </div>
     ${botaoSalvar()}
+    ${!d.passos?.length && !d.feita && meu ? '<button type="button" class="secundario azul" data-dividir>Dividir em passos</button>' : ''}
     <div data-acoes style="display: flex; flex-direction: column"><button type="button" class="discreto perigo" data-apagar>Apagar</button></div>
   `, async (f) => {
     const titulo = texto(f, 'titulo');
     if (!titulo) { erro(f, 'Escreva o título.'); return false; }
     const area = escolha(f, 'area') || d.area;
-    const feito = await salvar(() => sb.from('demandas').update({
+    const casal_id = S.casalId ? (ligado(f, 'casal') ? S.casalId : null) : d.casal_id;
+    let feito = await salvar(() => sb.from('demandas').update({
       titulo,
       area,
       quando: escolha(f, 'quando'),
       prioridade: escolha(f, 'prioridade') === 'sim',
       meta_id: f.elements.meta.value || null,
-      casal_id: S.casalId ? (ligado(f, 'casal') ? S.casalId : null) : d.casal_id,
+      casal_id,
     }).eq('id', d.id));
+    // os passos acompanham o compartilhamento da principal (o banco só copia na criação)
+    if (feito && casal_id !== d.casal_id) feito = await salvar(() => sb.from('demandas').update({ casal_id }).eq('pai_id', d.id));
     if (feito) guardar(`area:${S.eu}`, area);
     return feito;
   });
   ligarNovo(form, 'area');
+  form.querySelector('[data-dividir]')?.addEventListener('click', () => verDemanda(d, { dividir: true }));
   confirmarApagar(form, form.querySelector('[data-apagar]'), 'Apagar esta demanda?',
     () => salvar(() => sb.from('demandas').delete().eq('id', d.id)));
 }
@@ -159,7 +184,7 @@ export function verMeta(m, treinosSemana, ligadas) {
       () => salvar(() => sb.from('metas').delete().eq('id', m.id)));
   }
 
-  sb.from('demandas').select(COLUNAS_DEMANDA).eq('meta_id', m.id).order('criado_em').then(({ data, error }) => {
+  sb.from('demandas').select(COLUNAS_DEMANDA).is('pai_id', null).eq('meta_id', m.id).order('criado_em').then(({ data, error }) => {
     const lista = form.querySelector('[data-ligadas]');
     if (!lista) return;
     if (error) { lista.innerHTML = '<span class="suave">Não deu para carregar. Tente de novo.</span>'; return; }

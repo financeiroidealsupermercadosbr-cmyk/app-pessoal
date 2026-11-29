@@ -2,6 +2,7 @@
 // Atenção: o banco também devolve o que o outro compartilhou, por isso o filtro por usuário.
 import * as R from './regras.js';
 import { S, sb, ok, hoje } from './base.js';
+import { COLUNAS_DEMANDA, ordenar } from './passos.js';
 
 const meu = (tabela, colunas) => sb.from(tabela).select(colunas).eq('user_id', S.eu);
 
@@ -22,16 +23,24 @@ const lerAreas = () => sb.from('areas').select('dono_id,chave,nome,sigla,cor,fun
 const lerCategorias = () => sb.from('meta_categorias').select('dono_id,chave,nome,cor,ordem,ativa').then(ok)
   .then((l) => { S.categorias = R.juntarPorChave(l, S.eu); });
 
-export const COLUNAS_DEMANDA = 'id,dono_id,casal_id,meta_id,titulo,area,quando,prioridade,feita,feita_em,criado_em';
+/** Só as principais (pai_id vazio), cada uma com os seus passos. */
+async function lerPrincipais(segunda) {
+  const principais = await sb.from('demandas').select(COLUNAS_DEMANDA)
+    .is('pai_id', null)
+    .or(`feita.eq.false,feita_em.gte.${R.inicioDoDiaSP(segunda)}`)
+    .order('criado_em')
+    .then(ok);
+  const passos = principais.length
+    ? await sb.from('demandas').select(COLUNAS_DEMANDA).in('pai_id', principais.map((d) => d.id)).then(ok)
+    : [];
+  return principais.map((d) => ({ ...d, passos: ordenar(passos.filter((p) => p.pai_id === d.id)) }));
+}
 
 const leitores = {
   async demandas() {
     const segunda = R.segundaDe(hoje());
     const [lista] = await Promise.all([
-      sb.from('demandas').select(COLUNAS_DEMANDA)
-        .or(`feita.eq.false,feita_em.gte.${R.inicioDoDiaSP(segunda)}`)
-        .order('criado_em')
-        .then(ok),
+      lerPrincipais(segunda),
       lerAreas(),
     ]);
     return lista;
@@ -42,7 +51,7 @@ const leitores = {
     const [metas, ligadas, treinos] = await Promise.all([
       sb.from('metas').select('id,dono_id,casal_id,titulo,categoria,area,prazo,alvo,atual,unidade,fonte_auto,criado_em')
         .eq('ativa', true).order('criado_em').then(ok),
-      sb.from('demandas').select('meta_id,feita,quando').not('meta_id', 'is', null).then(ok),
+      sb.from('demandas').select('meta_id,feita,quando').is('pai_id', null).not('meta_id', 'is', null).then(ok),
       meu('treinos', 'id').gte('data', R.segundaDe(dia)).lte('data', dia).then(ok),
       lerCategorias(),
       lerAreas(),

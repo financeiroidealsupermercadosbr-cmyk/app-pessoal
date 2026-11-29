@@ -96,6 +96,35 @@ button:disabled { cursor: default; }
 .linha-refeicao .nome { font-size: 14px; overflow-wrap: anywhere; }
 .apagar { border: 0; background: transparent; color: #B91C1C; font-size: 13px; font-weight: 600; padding: 8px 0 8px 8px; flex-shrink: 0; }
 
+/* Passos */
+.anel-passos { flex-shrink: 0; }
+.anel-passos .progresso { stroke: #1F5FBF; transition: stroke-dashoffset .4s ease, stroke .4s ease; }
+.anel-passos.cheio .progresso { stroke: #15803D; }
+.anel-passos.vazio-anel .progresso { opacity: 0; }
+.anel-passos .certo { opacity: 0; transition: opacity .25s ease .2s; }
+.anel-passos.cheio .certo { opacity: 1; }
+.passos { gap: 6px; }
+.passos-topo { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+.passos-topo .suave { margin-left: auto; font-weight: 600; }
+.passo { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 2px 6px; margin: 0 -6px; border-radius: 10px; transition: background-color .25s; }
+.passo.proximo { background: #EAF1FC; }
+.passo-check { width: 24px; height: 24px; flex-shrink: 0; box-sizing: border-box; padding: 0; border-radius: 99px; border: 2px solid #AEB8C6; background: #FFFFFF; display: flex; align-items: center; justify-content: center; position: relative; transition: background-color .2s, border-color .2s; }
+.passo-check::after { content: ""; position: absolute; inset: -9px; }
+.passo .traco { stroke-dasharray: 24; stroke-dashoffset: 24; }
+.passo.feito .traco { stroke-dashoffset: 0; transition: stroke-dashoffset .25s ease; }
+.passo.feito .passo-check { background: #15803D; border-color: #15803D; }
+.passo-titulo { flex-grow: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; transition: color .25s; }
+.passo.feito .passo-titulo { color: #8792A2; text-decoration: line-through; }
+.etiqueta { display: none; flex-shrink: 0; font-size: 11px; font-weight: 600; color: #1F5FBF; }
+.passo.proximo .etiqueta { display: block; }
+.alca { flex-shrink: 0; width: 32px; height: 38px; display: flex; align-items: center; justify-content: center; color: #8792A2; font-size: 18px; cursor: grab; touch-action: none; user-select: none; }
+.passo.feito .alca { visibility: hidden; }
+.passo.arrastando { position: relative; z-index: 2; background: #FFFFFF; box-shadow: 0 6px 18px rgba(15,23,42,0.18); }
+.feitos-titulo { font-size: 12px; font-weight: 600; color: #5B6577; border-top: 1px solid #EDF0F4; padding-top: 8px; }
+.novo-passo { display: flex; gap: 8px; }
+.novo-passo input { flex-grow: 1; width: 0; min-width: 0; height: 44px; box-sizing: border-box; border-radius: 12px; border: 1px solid #D5DCE6; background: #F7F9FC; padding: 0 12px; font-size: 16px; color: #0F172A; }
+@media (prefers-reduced-motion: reduce) { .anel-passos .progresso, .anel-passos .certo, .passo, .passo-check, .passo .traco, .passo-titulo { transition: none !important; } }
+
 /* Filtros de meta quando são muitos */
 .rolagem { display: flex; gap: 6px; overflow-x: auto; padding: 16px 16px 0; scrollbar-width: none; }
 .rolagem .chip { flex-shrink: 0; }

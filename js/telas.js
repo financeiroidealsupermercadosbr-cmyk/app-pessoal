@@ -2,7 +2,7 @@
 import * as R from './regras.js';
 import * as I from './icones.js';
 import { S, esc, hoje } from './base.js';
-import { dupla, bolinhas, selo, DUAS_LINHAS } from './partes.js';
+import { dupla, bolinhas, selo, anelPassos, DUAS_LINHAS } from './partes.js';
 
 const F = 'font-family: Inter, system-ui, sans-serif;';
 const CARTAO = 'background: #FFFFFF; border: 1px solid #E3E8F0; border-radius: 14px;';
@@ -53,7 +53,26 @@ function segmentos(lista, atual, acao, altura, fonte) {
 const vazio = (t) => `<div class="vazio">${t}</div>`;
 
 /* ---------- Demandas ---------- */
+/** Principal com passos: anel no lugar do check, próximo passo e contagem. */
+function itemComPassos(d, avatarNoItem) {
+  const n = d.passos.filter((p) => p.feita).length;
+  const proximo = d.passos.find((p) => !p.feita);
+  const tit = d.feita ? 'color: #8792A2; text-decoration: line-through' : 'color: #0F172A';
+  return `<div role="button" tabindex="0" data-acao="ver-demanda" data-v="${d.id}" style="display: flex; align-items: center; gap: 10px; margin-left: -2px">
+    ${anelPassos(n, d.passos.length)}
+    <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+      <span style="font-size: 15px; ${DUAS_LINHAS}; ${tit}">${esc(d.titulo)}</span>
+      <div style="display: flex; gap: 8px; font-size: 12px; color: #5B6577">
+        <span style="flex-grow: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${proximo ? `Próximo: ${esc(proximo.titulo)}` : ''}</span>
+        <span style="flex-shrink: 0; font-weight: 600">${n}/${d.passos.length}</span>
+      </div>
+    </div>
+    ${avatarNoItem && d.casal_id ? bolinhas(20, 9) : ''}
+  </div>`;
+}
+
 function itemDemanda(d, avatarNoItem) {
+  if (d.passos?.length) return itemComPassos(d, avatarNoItem);
   const f = d.feita;
   const chk = 'flex-shrink: 0; width: 24px; height: 24px; border-radius: 99px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; ' +
     (f ? 'background: #15803D; border: 2px solid #15803D' : 'background: #FFFFFF; border: 2px solid #AEB8C6');

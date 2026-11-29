@@ -39,12 +39,12 @@ export const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch {} 
 export const ler = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 
 let tempoErro;
-export function avisar(texto) {
+export function avisar(texto, ms = 3500) {
   const el = $('#aviso-erro');
   el.textContent = texto;
   el.hidden = false;
   clearTimeout(tempoErro);
-  tempoErro = setTimeout(() => { el.hidden = true; }, 3500);
+  tempoErro = setTimeout(() => { el.hidden = true; }, ms);
 }
 export const semRede = (sim) => { $('#aviso-rede').hidden = !sim; };
 
