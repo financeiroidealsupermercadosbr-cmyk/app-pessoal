@@ -64,5 +64,44 @@ button:disabled { cursor: default; }
 /* Avisos pequenos */
 #avisos { position: fixed; left: 0; right: 0; bottom: calc(124px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; z-index: 30; padding: 0 16px; }
 #avisos > div { pointer-events: auto; background: #0F172A; color: #FFFFFF; font-size: 13px; border-radius: 99px; padding: 8px 14px; box-shadow: 0 4px 14px rgba(15,23,42,0.25); }
-#aviso-versao { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 14px !important; }
-#aviso-versao button { height: 30px; border: 0; border-radius: 99px; background: #FFFFFF; color: #1F5FBF; font-size: 13px; font-weight: 600; padding: 0 12px; }
+#aviso-versao, #aviso-desfazer { display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 14px !important; }
+#aviso-versao button, #aviso-desfazer button { height: 30px; border: 0; border-radius: 99px; background: #FFFFFF; color: #1F5FBF; font-size: 13px; font-weight: 600; padding: 0 12px; }
+
+/* Cartões de leitura */
+.titulo-inteiro { font-size: 17px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.dado { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; border-top: 1px solid #EDF0F4; padding-top: 8px; }
+.dado > span { font-size: 12px; color: #5B6577; flex-shrink: 0; }
+.dado > div { font-size: 14px; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.suave { font-size: 12px; color: #5B6577; }
+.secundario { height: 46px; border-radius: 14px; border: 1px solid #D5DCE6; background: #FFFFFF; color: #334155; font-size: 14px; font-weight: 600; padding: 0 10px; }
+.secundario.azul { border: 1.5px solid #1F5FBF; color: #1F5FBF; }
+.secundario.perigo { color: #B91C1C; }
+.com-icone { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; }
+.dupla.larga { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.chip-acao { height: 34px; padding: 0 12px; border-radius: 99px; border: 1px dashed #1F5FBF; background: #FFFFFF; color: #1F5FBF; font-size: 13px; font-weight: 600; }
+.chip.cor { width: 34px; padding: 0; border: 2px solid #FFFFFF; box-shadow: 0 0 0 1px #D5DCE6; }
+.chip.cor[aria-pressed="true"] { box-shadow: 0 0 0 3px #0F172A; }
+.novo-item { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #EDF0F4; padding-top: 10px; }
+.ligacao { border: 0; background: transparent; padding: 0; align-self: flex-start; color: #1F5FBF; font-size: 13px; font-weight: 600; }
+
+/* Listas dentro das folhas */
+.linha-ligada, .linha-salva { border: 0; background: transparent; padding: 8px 0; min-height: 40px; display: flex; align-items: center; gap: 10px; text-align: left; font-size: 14px; color: #0F172A; }
+.linha-salva { justify-content: space-between; gap: 12px; font-weight: 500; }
+.linha-salva:disabled { opacity: .5; }
+.linha-ligada + .linha-ligada, .linha-salva + .linha-salva, .linha-refeicao + .linha-refeicao { border-top: 1px solid #EDF0F4; }
+.linha-salva .suave { flex-shrink: 0; }
+.marca { width: 18px; height: 18px; flex-shrink: 0; box-sizing: border-box; border-radius: 99px; border: 2px solid #AEB8C6; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #FFFFFF; }
+.marca.feita { border-color: #15803D; background: #15803D; }
+.linha-refeicao { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.linha-refeicao .nome { font-size: 14px; overflow-wrap: anywhere; }
+.apagar { border: 0; background: transparent; color: #B91C1C; font-size: 13px; font-weight: 600; padding: 8px 0 8px 8px; flex-shrink: 0; }
+
+/* Filtros de meta quando são muitos */
+.rolagem { display: flex; gap: 6px; overflow-x: auto; padding: 16px 16px 0; scrollbar-width: none; }
+.rolagem .chip { flex-shrink: 0; }
+
+/* Câmera do código de barras */
+.camera { position: relative; height: 200px; border-radius: 14px; overflow: hidden; background: #0F172A; }
+.camera video { width: 100%; height: 100%; object-fit: cover; }
+.camera .mira { position: absolute; left: 12%; right: 12%; top: 50%; height: 2px; background: #FFFFFF; opacity: .8; }
+.dia-plano { gap: 4px; }

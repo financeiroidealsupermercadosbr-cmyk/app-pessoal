@@ -29,17 +29,46 @@ test('X / Y da semana', () => {
   assert.equal(R.visivel(lista[3], '2026-11-30'), false); // some na segunda seguinte
 });
 
-test('blocos na ordem do briefing, compartilhada vai para Casa, feita no fim', () => {
+const AREAS = [
+  { dono_id: 'eu', chave: 'lojas', nome: 'Lojas', sigla: 'LJ', cor: '#1D4ED8', fundo: '#E6EEFD', ordem: 20 },
+  { dono_id: 'eu', chave: 'sistema', nome: 'Sistema', sigla: 'SI', cor: '#6D28D9', fundo: '#F0E9FD', ordem: 10 },
+  { dono_id: 'ela', chave: 'sistema', nome: 'Dela', sigla: 'DL', cor: '#000000', fundo: '#FFFFFF', ordem: 1 },
+  { dono_id: 'ela', chave: 'atelie', nome: 'Ateliê', sigla: 'AT', cor: '#BE185D', fundo: '#FCE8F1', ordem: 5 },
+];
+
+test('blocos seguem a tabela de áreas; compartilhada fica na sua área; feita no fim', () => {
+  const areas = R.juntarPorChave(AREAS, 'eu');
+  assert.deepEqual(areas.map((a) => a.nome), ['Sistema', 'Lojas', 'Ateliê']);
   const g = R.grupos([
-    D('hoje', null, { area: 'saude' }),
+    D('hoje', null, { area: 'nova_area' }),
     D('hoje', '2026-11-29T10:00:00Z', { area: 'sistema', id: 'feita' }),
     D('hoje', null, { area: 'sistema', id: 'aberta' }),
     D('hoje', null, { area: 'lojas', casal_id: 'c' }),
-  ], 'hoje', '2026-11-29');
-  assert.deepEqual(g.map((x) => x.area), ['sistema', 'casa', 'saude']);
+  ], 'hoje', '2026-11-29', areas);
+  assert.deepEqual(g.map((x) => x.area), ['sistema', 'lojas', 'nova_area']);
   assert.deepEqual(g[0].itens.map((x) => x.id), ['aberta', 'feita']);
-  assert.equal(g[1].junto, true);
-  assert.equal(g[0].pendentes, 1);
+  assert.deepEqual([g[0].junto, g[1].junto, g[1].sigla, g[2].nome, g[0].pendentes], [false, true, 'LJ', 'Nova area', 1]);
+});
+
+test('chave gerada do nome', () => {
+  assert.equal(R.chaveDe('  Finanças da Família! '), 'financas_da_familia');
+  assert.equal(R.chaveDe('TESTE cat'), 'teste_cat');
+});
+
+test('refeição: tipo pelo horário, rótulo para 100 g, quantidade', () => {
+  assert.deepEqual([9, 10, 14, 15, 18, 19, 23, 0].map(R.tipoRefeicao), ['cafe', 'almoco', 'almoco', 'lanche', 'lanche', 'jantar', 'jantar', 'cafe']);
+  assert.equal(R.horaSP('2026-11-30T00:30:00Z'), 21);
+  assert.equal(R.por100(120, 30), 400);
+  assert.deepEqual(R.nutrientes({ kcal_100g: 400, proteina_100g: 80, carbo_100g: 10, gordura_100g: 5 }, 45),
+    { kcal: 180, proteina_g: 36, carbo_g: 4.5, gordura_g: 2.3, fibra_g: null });
+  assert.equal(R.doOpenFoodFacts('1', { product: { product_name: 'X', nutriments: {} } }), null);
+  const a = R.doOpenFoodFacts('123456', { product: { product_name: 'Refri', brands: 'Marca, Outra', serving_quantity: '350', nutriments: { 'energy-kcal_100g': 44, carbohydrates_100g: 10.57 } } });
+  assert.deepEqual([a.marca, a.porcao_g, a.kcal_100g, a.carbo_100g, a.proteina_100g, a.conferido], ['Marca', 350, 44, 10.6, null, false]);
+});
+
+test('dia da semana do plano: segunda = 1, domingo = 7', () => {
+  assert.equal(R.diaSemana('2026-11-23'), 1);
+  assert.equal(R.diaSemana('2026-11-29'), 7);
 });
 
 test('% das metas', () => {
@@ -56,6 +85,7 @@ test('textos das metas como no protótipo', () => {
   assert.equal(R.textoPrazo({ prazo: '2026-12-20' }, 0, '2026-11-29'), 'até 20/dez');
   assert.equal(R.textoPrazo({ fonte_auto: 'treinos_semana', alvo: 5 }, 4, '2026-11-29'), 'esta semana · 4 de 5');
   assert.equal(R.textoEmpurram({}, [{ quando: 'hoje' }, { quando: 'semana' }, { quando: 'depois' }]), '2 demandas desta semana empurram esta meta');
+  assert.equal(R.textoEmpurram({}, [{ quando: 'hoje' }]), '1 demanda desta semana empurra esta meta');
   assert.equal(R.horizonte([{ prazo: '2027-01-31' }, { prazo: '2027-03-31' }]), 'Até março de 2027');
 });
 
@@ -99,14 +129,10 @@ test('corpo: conta igual à da view', () => {
   assert.equal(R.sugestao({ sexo: 'M', idade: null, altura: 170, atividade: 'leve', peso: 80 }), null);
 });
 
-test('aviso de meta sugerida: só com pesagem nova e diferença de 100 ou mais', () => {
-  const meta = { kcal: 2000, criado_em: '2026-11-29T10:00:00Z' };
-  const depois = [{ criado_em: '2026-11-29T11:00:00Z' }];
-  assert.equal(R.revisaoSugerida(meta, 2100, depois), 2100);
-  assert.equal(R.revisaoSugerida(meta, 1900, depois), 1900);
-  assert.equal(R.revisaoSugerida(meta, 2090, depois), null);
-  assert.equal(R.revisaoSugerida(meta, 2300, [{ criado_em: '2026-11-29T09:00:00Z' }]), null);
-  assert.equal(R.revisaoSugerida(null, 2300, depois), null);
+test('aviso de meta sugerida: diferença de 100 kcal ou mais', () => {
+  const meta = { kcal: 2000 };
+  assert.deepEqual([2100, 1900, 2090, 2000].map((k) => R.revisaoSugerida(meta, k)), [2100, 1900, null, null]);
+  assert.equal(R.revisaoSugerida(null, 2300), null);
 });
 
 test('placar do casal e dias vencidos', () => {

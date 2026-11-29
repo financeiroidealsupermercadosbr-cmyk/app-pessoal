@@ -1,7 +1,9 @@
-import { S, sb, $, esc, pintar, hoje, ler as lerLocal, salvar, avisar, semRede, falhaDeRede, CHAVE_SESSAO } from './base.js';
+import { S, sb, $, pintar, hoje, ler as lerLocal, salvar, avisar, semRede, falhaDeRede, CHAVE_SESSAO } from './base.js';
 import { carregarPessoas, ler } from './dados.js';
 import * as T from './telas.js';
 import * as F from './folhas.js';
+import * as H from './saude.js';
+import { fecharFolha, aoSalvar } from './folha.js';
 
 const topo = $('#topo');
 const conteudo = $('#conteudo');
@@ -47,6 +49,7 @@ function pessoas() {
 
 function trocar(mudanca) {
   const antes = T.chaveDaTela();
+  esconderDesfazer();
   Object.assign(S, mudanca);
   desenhar();
   if (T.chaveDaTela() !== antes) {
@@ -73,44 +76,68 @@ async function marcar(id) {
   recarregar('demandas');
 }
 
-let anotando = false;
 async function anotar() {
   const campo = $('#anotar');
   const titulo = campo.value.trim();
   if (!titulo) { campo.focus(); return; }
-  if (anotando) return;
-  anotando = true;
-  const guardada = lerLocal('area');
-  const area = ['sistema', 'lojas', 'casa', 'saude', 'relacionamento', 'metas'].includes(guardada) ? guardada : 'sistema';
-  campo.value = '';
-  const feito = await salvar(() => sb.from('demandas').insert({ titulo, quando: S.aba, area, origem: 'app', dono_id: S.eu }));
-  anotando = false;
-  if (feito) await recarregar('demandas');
-  else if (!campo.value) campo.value = titulo;
+  if (!S.areas.length) await recarregar('demandas');
+  campo.blur();
+  F.novaDemanda(titulo, S.aba, () => {
+    const atual = $('#anotar');
+    if (atual) atual.value = '';
+  });
 }
 
+/* ---------- Água, com Desfazer por 5 segundos ---------- */
 let bebendo = false;
+let tempoDesfazer = 0;
+function esconderDesfazer() {
+  clearTimeout(tempoDesfazer);
+  $('#aviso-desfazer').hidden = true;
+}
 async function agua() {
   if (bebendo) return;
   bebendo = true;
-  if (await salvar(() => sb.from('agua').insert({ user_id: S.eu, data: hoje(), ml: 250 }))) await recarregar('saude');
+  let id = null;
+  const feito = await salvar(async () => {
+    const r = await sb.from('agua').insert({ user_id: S.eu, data: hoje(), ml: 250 }).select('id').single();
+    id = r.data?.id;
+    return r;
+  });
+  if (feito) {
+    esconderDesfazer();
+    $('#aviso-desfazer').hidden = false;
+    tempoDesfazer = setTimeout(esconderDesfazer, 5000);
+    $('#btn-desfazer').onclick = async () => {
+      esconderDesfazer();
+      if (await salvar(() => sb.from('agua').delete().eq('id', id))) recarregar('saude');
+    };
+    await recarregar('saude');
+  }
   bebendo = false;
 }
 
+const demandaDe = (id) => S.dados.demandas?.find((x) => x.id === id);
 const acoes = {
   tela: (v) => trocar({ tela: v }),
   sub: (v) => trocar({ sub: v }),
   aba: (v) => trocar({ aba: v }),
   filtro: (v) => trocar({ filtro: v }),
   marcar,
-  'editar-demanda': F.editarDemanda,
+  'ver-demanda': (id) => { const d = demandaDe(id); if (d) F.verDemanda(d); },
+  'ver-meta': (id) => {
+    const d = S.dados.metas;
+    const m = d?.metas.find((x) => x.id === id);
+    if (m) F.verMeta(m, d.treinosSemana, d.ligadas.filter((x) => x.meta_id === id));
+  },
   'nova-meta': () => F.formMeta(),
-  'editar-meta': F.formMeta,
-  'metas-saude': () => F.formMetasSaude(),
+  'metas-saude': () => H.formMetasSaude(),
+  refeicao: () => H.refeicao(),
+  treino: () => H.treino(),
   agua,
-  registrar: F.registrar,
-  'fechar-dia': async () => { await recarregar('saude'); F.fecharDia(); },
-  compartilhar: () => F.compartilhamento(),
+  registrar: H.registrar,
+  'fechar-dia': async () => { await recarregar('saude'); H.fecharDia(); },
+  compartilhar: () => H.compartilhamento(),
 };
 
 $('#app').addEventListener('click', (e) => {
@@ -127,14 +154,16 @@ $('#app').addEventListener('submit', (e) => {
   e.preventDefault();
   if (e.target.id === 'form-anotar') anotar();
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') F.fecharFolha(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharFolha(); });
 
-F.ligarFolhas({ aoMudar: () => recarregar(), sair: () => sairDaConta() });
+aoSalvar(() => recarregar());
+H.aoSair(() => sairDaConta());
 
 /* ---------- Login ---------- */
 function telaLogin() {
   logado = false;
-  F.fecharFolha();
+  fecharFolha();
+  esconderDesfazer();
   pintar(rodape, '');
   pintar(topo, `<div class="topo-seguro" style="background: #1F5FBF; color: #FFFFFF; padding: 24px 20px 20px; display: flex; flex-direction: column; gap: 4px">
     <span style="font-size: 13px; color: #DCE7FA">Demandas, metas e saúde</span>
@@ -170,7 +199,7 @@ function telaLogin() {
 }
 
 function limpar() {
-  Object.assign(S, { eu: null, tela: 'demandas', sub: 'eu', aba: 'hoje', filtro: 'todas', perfis: {}, casalId: null, parceiroId: null, dados: {} });
+  Object.assign(S, { eu: null, tela: 'demandas', sub: 'eu', aba: 'hoje', filtro: 'todas', perfis: {}, casalId: null, parceiroId: null, areas: [], categorias: [], dados: {} });
 }
 
 function entrar(id) {

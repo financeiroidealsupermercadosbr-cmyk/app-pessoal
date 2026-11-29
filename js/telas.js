@@ -2,18 +2,13 @@
 import * as R from './regras.js';
 import * as I from './icones.js';
 import { S, esc, hoje } from './base.js';
+import { dupla, bolinhas, selo, DUAS_LINHAS } from './partes.js';
 
 const F = 'font-family: Inter, system-ui, sans-serif;';
 const CARTAO = 'background: #FFFFFF; border: 1px solid #E3E8F0; border-radius: 14px;';
 
-const eu = () => S.perfis[S.eu] || {};
-const dupla = () =>
-  [S.eu, S.parceiroId]
-    .map((id) => ({ id, ...(S.perfis[id] || {}) }))
-    .sort((a, b) => (a.cor === '#1F5FBF' ? -1 : b.cor === '#1F5FBF' ? 1 : 0));
-
-function cabecalho(linha, titulo, direita, base = 20, alinhar = 'flex-end') {
-  return `<div class="topo-seguro" style="background: #1F5FBF; color: #FFFFFF; padding: 24px 20px ${base}px; display: flex; align-items: ${alinhar}; justify-content: space-between">
+function cabecalho(linha, titulo, direita, base = 20) {
+  return `<div class="topo-seguro" style="background: #1F5FBF; color: #FFFFFF; padding: 24px 20px ${base}px; display: flex; align-items: flex-end; justify-content: space-between">
     <div style="display: flex; flex-direction: column; gap: 4px">
       <span style="font-size: 13px; color: #DCE7FA">${esc(linha)}</span>
       <span style="font-size: 24px; font-weight: 700">${esc(titulo)}</span>
@@ -49,7 +44,7 @@ function segmentos(lista, atual, acao, altura, fonte) {
     <div style="display: grid; grid-template-columns: repeat(${lista.length}, minmax(0, 1fr)); gap: 4px; background: #E3E8F0; border-radius: 12px; padding: 4px">
       ${lista.map(([v, nome]) => {
         const s = v === atual;
-        return `<button type="button" data-acao="${acao}" data-v="${v}" aria-pressed="${s}" style="height: ${altura}px; border: 0; border-radius: 9px; background: ${s ? '#FFFFFF' : 'transparent'}; color: ${s ? '#0F172A' : '#4A5568'}; ${F} font-size: ${fonte}px; font-weight: ${s ? 600 : 500}${s ? '; box-shadow: 0 1px 2px rgba(15,23,42,0.12)' : ''}">${nome}</button>`;
+        return `<button type="button" data-acao="${acao}" data-v="${esc(v)}" aria-pressed="${s}" style="height: ${altura}px; border: 0; border-radius: 9px; background: ${s ? '#FFFFFF' : 'transparent'}; color: ${s ? '#0F172A' : '#4A5568'}; ${F} font-size: ${fonte}px; font-weight: ${s ? 600 : 500}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis${s ? '; box-shadow: 0 1px 2px rgba(15,23,42,0.12)' : ''}">${esc(nome)}</button>`;
       }).join('')}
     </div>
   </div>`;
@@ -58,25 +53,17 @@ function segmentos(lista, atual, acao, altura, fonte) {
 const vazio = (t) => `<div class="vazio">${t}</div>`;
 
 /* ---------- Demandas ---------- */
-function itemDemanda(d) {
+function itemDemanda(d, avatarNoItem) {
   const f = d.feita;
   const chk = 'flex-shrink: 0; width: 24px; height: 24px; border-radius: 99px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; ' +
     (f ? 'background: #15803D; border: 2px solid #15803D' : 'background: #FFFFFF; border: 2px solid #AEB8C6');
-  const tit = 'flex-grow: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; ' +
+  const tit = `flex-grow: 1; min-width: 0; font-size: 15px; ${DUAS_LINHAS}; ` +
     (f ? 'color: #8792A2; text-decoration: line-through' : 'color: #0F172A');
   return `<div style="display: flex; align-items: center; gap: 12px">
     <span class="toque" role="checkbox" tabindex="0" aria-checked="${f}" aria-label="Marcar ${esc(d.titulo)}" data-acao="marcar" data-v="${d.id}" style="${chk}">${f ? I.check : ''}</span>
-    <span role="button" tabindex="0" data-acao="editar-demanda" data-v="${d.id}" style="${tit}">${esc(d.titulo)}</span>
+    <span role="button" tabindex="0" data-acao="ver-demanda" data-v="${d.id}" style="${tit}">${esc(d.titulo)}</span>
+    ${avatarNoItem && d.casal_id ? bolinhas(20, 9) : ''}
   </div>`;
-}
-
-function avatares() {
-  const av = (p, i) =>
-    `<span style="width: 22px; height: 22px; border-radius: 99px; background: ${esc(p.cor)}; color: #FFFFFF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF${i ? '; margin-left: -7px' : ''}">${esc(p.inicial)}</span>`;
-  return `<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5B6577">
-    <span style="display: flex">${dupla().filter((p) => p.inicial).map(av).join('')}</span>
-    juntos
-  </span>`;
 }
 
 function demandas() {
@@ -96,50 +83,57 @@ function demandas() {
 
   let corpo = '';
   if (lista) {
-    const gs = R.grupos(lista, S.aba, dia);
-    corpo = gs.map((g) => `<div style="${CARTAO} padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+    corpo = R.grupos(lista, S.aba, dia, S.areas).map((g) => `<div style="${CARTAO} padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
       <div style="display: flex; align-items: center; gap: 10px">
-        <span style="width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: ${g.fg}; background: ${g.bg}">${g.sigla}</span>
-        <span style="flex-grow: 1; font-size: 14px; font-weight: 600">${g.nome}</span>
-        ${g.junto ? avatares() : `<span style="font-size: 12px; color: #5B6577">${g.pendentes === 0 ? '✔' : `${g.pendentes} pendente${g.pendentes > 1 ? 's' : ''}`}</span>`}
+        ${selo(g)}
+        <span style="flex-grow: 1; font-size: 14px; font-weight: 600">${esc(g.nome)}</span>
+        ${g.junto
+          ? `<span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5B6577">${bolinhas()}juntos</span>`
+          : `<span style="font-size: 12px; color: #5B6577">${g.pendentes === 0 ? '✔' : `${g.pendentes} pendente${g.pendentes > 1 ? 's' : ''}`}</span>`}
       </div>
-      ${g.itens.map(itemDemanda).join('')}
+      ${g.itens.map((d) => itemDemanda(d, !g.junto)).join('')}
     </div>`).join('') || vazio('Nada por aqui.');
   }
   return { topo, conteudo: `${abas}<div class="corpo">${corpo}</div>` };
 }
 
 /* ---------- Metas ---------- */
+function filtrosMetas() {
+  const lista = [['todas', 'Todas'], ...S.categorias.filter((c) => c.dono_id === S.eu && c.ativa).map((c) => [c.chave, c.nome])];
+  if (lista.length <= 4) return segmentos(lista, S.filtro, 'filtro', 38, 13);
+  return `<div class="rolagem">${lista.map(([v, nome]) =>
+    `<button type="button" class="chip" data-acao="filtro" data-v="${esc(v)}" aria-pressed="${v === S.filtro}">${esc(nome)}</button>`).join('')}</div>`;
+}
+
 function metas() {
   const d = S.dados.metas;
   const dia = hoje();
   const topo = cabecalho(d ? R.horizonte(d.metas) : 'Seus objetivos', 'Metas',
     `<button type="button" data-acao="nova-meta" aria-label="Nova meta" style="width: 44px; height: 44px; border-radius: 12px; border: 0; background: rgba(255,255,255,0.16); color: #FFFFFF; display: flex; align-items: center; justify-content: center">${I.mais}</button>`);
-  const filtros = segmentos([['todas', 'Todas'], ['trabalho', 'Trabalho'], ['saude', 'Saúde'], ['pessoal', 'Pessoal']], S.filtro, 'filtro', 38, 13);
 
   let corpo = '';
   if (d) {
     corpo = d.metas
       .filter((m) => S.filtro === 'todas' || m.categoria === S.filtro)
       .map((m) => {
-        const v = R.visualMeta(m);
+        const v = R.visualMeta(m, S.areas, S.categorias);
         const ligadas = d.ligadas.filter((x) => x.meta_id === m.id);
         const pct = R.progressoMeta(m, ligadas, d.treinosSemana);
-        return `<div role="button" tabindex="0" data-acao="editar-meta" data-v="${m.id}" style="${CARTAO} padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
+        return `<div role="button" tabindex="0" data-acao="ver-meta" data-v="${m.id}" style="${CARTAO} padding: 12px 14px; display: flex; flex-direction: column; gap: 10px">
           <div style="display: flex; align-items: center; gap: 10px">
-            <span style="width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: ${v.fg}; background: ${v.bg}">${v.sigla}</span>
+            ${selo(v, 34)}
             <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
-              <span style="font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${esc(m.titulo)}</span>
+              <span style="font-size: 15px; font-weight: 600; ${DUAS_LINHAS}">${esc(m.titulo)}</span>
               <span style="font-size: 12px; color: #5B6577">${esc(R.textoPrazo(m, d.treinosSemana, dia))}</span>
             </div>
-            <span style="font-size: 15px; font-weight: 700; color: ${v.fg}">${pct}%</span>
+            <span style="font-size: 15px; font-weight: 700; color: ${esc(v.fg)}">${pct}%</span>
           </div>
-          <div style="height: 6px; border-radius: 99px; background: #E8ECF2; overflow: hidden"><div class="barra" style="height: 6px; border-radius: 99px; width: ${pct}%; background: ${v.fg}"></div></div>
+          <div style="height: 6px; border-radius: 99px; background: #E8ECF2; overflow: hidden"><div class="barra" style="height: 6px; border-radius: 99px; width: ${pct}%; background: ${esc(v.fg)}"></div></div>
           <span style="font-size: 12px; color: #5B6577">${R.textoEmpurram(m, ligadas)}</span>
         </div>`;
       }).join('') || vazio(d.metas.length ? 'Nenhuma meta neste filtro.' : 'Nenhuma meta ainda. Toque no + para criar.');
   }
-  return { topo, conteudo: `${filtros}<div class="corpo">${corpo}</div>` };
+  return { topo, conteudo: `${d ? filtrosMetas() : ''}<div class="corpo">${corpo}</div>` };
 }
 
 /* ---------- Saúde ---------- */
@@ -151,6 +145,9 @@ function seletor() {
   };
   return `<div style="display: flex; background: rgba(255,255,255,0.16); border-radius: 99px; padding: 3px">${pilula('eu', 'Eu')}${pilula('casal', 'Casal')}</div>`;
 }
+
+const link = (acao, texto) =>
+  `<button type="button" class="toque" data-acao="${acao}" style="border: 0; background: transparent; padding: 0; ${F} font-size: 12px; font-weight: 600; color: #1F5FBF">${texto}</button>`;
 
 function saudeEu() {
   const d = S.dados.saude;
@@ -165,14 +162,15 @@ function saudeEu() {
     anelHtml = `<div role="button" tabindex="0" data-acao="metas-saude" style="${CARTAO} padding: 22px 16px; display: flex; flex-direction: column; align-items: center; gap: 4px">
       <span style="font-size: 16px; font-weight: 600; color: #1F5FBF">Defina suas metas</span>
       <span style="font-size: 12px; color: #5B6577">Calorias, macros, água, treino e passos</span>
-    </div>`;
+    </div>
+    <div style="text-align: center">${link('refeicao', 'Registrar refeição')}</div>`;
   } else {
     const a = R.anel(Number(n.kcal || 0), meta.kcal);
     const macro = (nome, v, alvo, cor) => `<div style="display: flex; flex-direction: column; gap: 5px">
       <div style="display: flex; justify-content: space-between; font-size: 13px"><span style="color: #5B6577">${nome}</span><span style="font-weight: 600">${R.num(v)}/${alvo ? R.num(alvo) : '—'} g</span></div>
       <div style="height: 5px; border-radius: 99px; background: #E8ECF2; overflow: hidden"><div class="barra" style="height: 5px; border-radius: 99px; width: ${R.pctBarra(Number(v || 0), alvo)}%; background: ${cor}"></div></div>
     </div>`;
-    anelHtml = `<div role="button" tabindex="0" aria-label="Metas de saúde" data-acao="metas-saude" style="${CARTAO} padding: 16px; display: flex; align-items: center; gap: 18px">
+    anelHtml = `<div role="button" tabindex="0" aria-label="Registrar refeição" data-acao="refeicao" style="${CARTAO} padding: 16px; display: flex; align-items: center; gap: 18px">
       <div style="position: relative; width: 132px; height: 132px; flex-shrink: 0">
         <svg width="132" height="132" viewBox="0 0 132 132" aria-hidden="true">
           <circle cx="66" cy="66" r="56" fill="none" stroke="#E8ECF2" stroke-width="12"></circle>
@@ -206,14 +204,14 @@ function saudeEu() {
   </div>`;
 
   const t = d.treino;
-  const textoTreino = t ? [t.descricao || t.modalidade, t.duracao_min ? `${t.duracao_min} min` : ''].filter(Boolean).join(' · ') : '';
-  const treino = `<div role="button" tabindex="0" data-acao="registrar" data-v="treino" style="${CARTAO} padding: 12px 16px; display: flex; align-items: center; gap: 12px">
+  let textoTreino = 'Nenhum treino hoje';
+  if (t) textoTreino = [t.descricao || t.modalidade, t.duracao_min ? `${t.duracao_min} min` : ''].filter(Boolean).join(' · ');
+  else if (d.planoHoje) textoTreino = d.planoHoje.descanso ? 'Descanso' : `Hoje: ${d.planoHoje.titulo}`;
+  const treino = `<div role="button" tabindex="0" data-acao="treino" style="${CARTAO} padding: 12px 16px; display: flex; align-items: center; gap: 12px">
     ${icone('#E5F5EA', '#15803D', I.halter)}
     <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
       <span style="font-size: 12px; color: #5B6577">Treino</span>
-      ${t
-        ? `<span style="font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">${esc(textoTreino)}</span>`
-        : '<span style="font-size: 16px; font-weight: 600; color: #8792A2">Nenhum treino hoje</span>'}
+      <span style="font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis${t ? '' : '; color: #8792A2'}">${esc(textoTreino)}</span>
     </div>
     ${t ? '<span style="font-size: 18px; color: #15803D">✔</span>' : ''}
   </div>`;
@@ -225,7 +223,7 @@ function saudeEu() {
     const sinal = p.diff < 0 ? '−' : p.diff > 0 ? '+' : '';
     diff = ` <span style="font-size: 12px; font-weight: 600; color: ${bom ? '#15803D' : '#5B6577'}">${sinal}${R.num(Math.abs(p.diff), 1)}</span>`;
   }
-  const pequeno = (acao, nome, valor, linha = '') => `<div role="button" tabindex="0" data-acao="registrar" data-v="${acao}" style="${CARTAO} padding: 12px 14px; display: flex; flex-direction: column; gap: 2px">
+  const pequeno = (tipo, nome, valor, linha = '') => `<div role="button" tabindex="0" data-acao="registrar" data-v="${tipo}" style="${CARTAO} padding: 12px 14px; display: flex; flex-direction: column; gap: 2px">
     <span style="font-size: 12px; color: #5B6577">${nome}</span>
     <span style="font-size: 18px; font-weight: 700">${valor}</span>${linha}
   </div>`;
@@ -233,9 +231,9 @@ function saudeEu() {
   const linhaTmb = c?.tmb_kcal
     ? `<span style="font-size: 10px; color: #5B6577">TMB ${R.num(c.tmb_kcal)} kcal · gasto ${R.num(c.gasto_kcal)}</span>`
     : '';
-  const nova = R.revisaoSugerida(meta, c?.kcal_sugerida, d.pesos);
+  const nova = R.revisaoSugerida(meta, c?.kcal_sugerida);
   const aviso = nova
-    ? `<div style="font-size: 12px; color: #5B6577; text-align: center">Meta sugerida mudou: ${R.num(nova)} kcal · <button type="button" class="toque" data-acao="metas-saude" style="border: 0; background: transparent; padding: 0; ${F} font-size: 12px; font-weight: 600; color: #1F5FBF">Revisar</button></div>`
+    ? `<div style="font-size: 12px; color: #5B6577; text-align: center">Meta sugerida mudou: ${R.num(nova)} kcal · ${link('metas-saude', 'Revisar')}</div>`
     : '';
 
   return {
@@ -356,4 +354,3 @@ function saudeCasal() {
 
 export const chaveDaTela = () => (S.tela === 'saude' ? (S.sub === 'casal' ? 'casal' : 'saude') : S.tela);
 export const montar = () => ({ demandas, metas, saude: saudeEu, casal: saudeCasal })[chaveDaTela()]();
-export const meuNome = () => eu().nome;

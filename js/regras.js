@@ -29,16 +29,35 @@ export const num = (v, min = 0, max = min) =>
   Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: min, maximumFractionDigits: max });
 export const litros = (ml) => num(ml / 1000, 1, 2);
 
-/* ---------- Demandas ---------- */
-export const AREAS = {
-  sistema: { nome: 'Sistema', sigla: 'SI', fg: '#6D28D9', bg: '#F0E9FD' },
-  lojas: { nome: 'Lojas', sigla: 'LJ', fg: '#1D4ED8', bg: '#E6EEFD' },
-  casa: { nome: 'Casa', sigla: 'CS', fg: '#B4400C', bg: '#FDEDE4' },
-  saude: { nome: 'Saúde', sigla: 'SD', fg: '#15803D', bg: '#E5F5EA' },
-  relacionamento: { nome: 'Relacionamento', sigla: 'RL', fg: '#BE185D', bg: '#FCE8F1' },
-  metas: { nome: 'Metas', sigla: 'MT', fg: '#4B5563', bg: '#ECEEF2' },
-};
+/* ---------- Áreas e categorias (vêm do banco) ---------- */
+export const CORES = [
+  ['#6D28D9', '#F0E9FD'], ['#1D4ED8', '#E6EEFD'], ['#B4400C', '#FDEDE4'],
+  ['#15803D', '#E5F5EA'], ['#BE185D', '#FCE8F1'], ['#475569', '#EAEEF3'],
+];
+export const fundoDa = (cor) => CORES.find((c) => c[0].toLowerCase() === String(cor).toLowerCase())?.[1] || '#EAEEF3';
 
+export const semAcento = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/** Chave gerada do nome: minúscula, sem acento, _ no lugar de espaço. */
+export const chaveDe = (nome) =>
+  semAcento(nome).toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30);
+
+/** As minhas, na minha ordem; depois as do outro que eu não tenho (para itens compartilhados). */
+export function juntarPorChave(linhas, eu) {
+  const ordem = (a, b) => a.ordem - b.ordem || String(a.nome).localeCompare(String(b.nome));
+  const minhas = linhas.filter((l) => l.dono_id === eu).sort(ordem);
+  const outras = linhas.filter((l) => l.dono_id !== eu && !minhas.some((m) => m.chave === l.chave)).sort(ordem);
+  return [...minhas, ...outras];
+}
+
+const siglaDe = (nome) => semAcento(nome).replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '??';
+
+export function visualArea(areas, chave) {
+  const a = areas.find((x) => x.chave === chave);
+  if (a) return { nome: a.nome, sigla: a.sigla, fg: a.cor, bg: a.fundo || fundoDa(a.cor) };
+  return { nome: chave.charAt(0).toUpperCase() + chave.slice(1).replace(/_/g, ' '), sigla: siglaDe(chave), fg: '#475569', bg: '#EAEEF3' };
+}
+
+/* ---------- Demandas ---------- */
 export const feitaNaSemana = (d, hoje) => !!(d.feita && d.feita_em && dataSP(d.feita_em) >= segundaDe(hoje));
 /** Pendente, ou feita nesta semana (some na segunda seguinte). */
 export const visivel = (d, hoje) => !d.feita || feitaNaSemana(d, hoje);
@@ -50,22 +69,23 @@ export function placarSemana(demandas, hoje) {
 }
 export const pendentesNaAba = (demandas, aba) => demandas.filter((d) => !d.feita && d.quando === aba).length;
 
-/** Demanda compartilhada com o casal vai para o bloco Casa. */
-export const blocoDe = (d) => (d.casal_id ? 'casa' : d.area);
-
-export function grupos(demandas, aba, hoje) {
+/** Blocos por área, na ordem da tabela de áreas. */
+export function grupos(demandas, aba, hoje, areas) {
   const daAba = demandas.filter((d) => d.quando === aba && visivel(d, hoje));
-  return Object.keys(AREAS)
+  const ordem = areas.map((a) => a.chave);
+  for (const d of daAba) if (!ordem.includes(d.area)) ordem.push(d.area);
+  return ordem
     .map((area) => {
       const itens = daAba
-        .filter((d) => blocoDe(d) === area)
+        .filter((d) => d.area === area)
         .sort((a, b) =>
           (a.feita - b.feita) || (b.prioridade - a.prioridade) || String(a.criado_em).localeCompare(String(b.criado_em)));
       return {
         area,
-        ...AREAS[area],
+        ...visualArea(areas, area),
         itens,
-        junto: area === 'casa' && itens.some((d) => d.casal_id),
+        // bloco todo compartilhado: avatares no título, como no protótipo; misturado: em cada item
+        junto: itens.length > 0 && itens.every((d) => d.casal_id),
         pendentes: itens.filter((d) => !d.feita).length,
       };
     })
@@ -73,12 +93,19 @@ export function grupos(demandas, aba, hoje) {
 }
 
 /* ---------- Metas ---------- */
-export function visualMeta(m) {
-  if (m.categoria === 'pessoal' && ['sistema', 'relacionamento', 'metas'].includes(m.area)) {
-    return { sigla: 'PS', fg: '#BE185D', bg: '#FCE8F1' };
-  }
-  if (m.categoria === 'saude') return AREAS.saude;
-  return AREAS[m.area] || AREAS.sistema;
+export function visualMeta(m, areas, categorias) {
+  if (m.categoria === 'trabalho') return visualArea(areas, m.area);
+  if (m.categoria === 'saude') return visualArea(areas, 'saude');
+  const c = categorias.find((x) => x.chave === m.categoria);
+  const v = visualCategoria(categorias, m.categoria);
+  return { ...v, sigla: m.categoria === 'pessoal' ? 'PS' : siglaDe(c?.nome || m.categoria) };
+}
+
+export function visualCategoria(categorias, chave) {
+  const c = categorias.find((x) => x.chave === chave);
+  const nome = c?.nome || chave.charAt(0).toUpperCase() + chave.slice(1).replace(/_/g, ' ');
+  const cor = c?.cor || '#475569';
+  return { nome, sigla: siglaDe(nome), fg: cor, bg: fundoDa(cor) };
 }
 
 export function progressoMeta(m, ligadas, treinosSemana) {
@@ -106,9 +133,8 @@ export function textoPrazo(m, treinosSemana, hoje) {
 export function textoEmpurram(m, ligadas) {
   if (m.fonte_auto === 'treinos_semana') return 'Puxa do registro de treinos';
   const n = ligadas.filter((d) => !d.feita && (d.quando === 'hoje' || d.quando === 'semana')).length;
-  if (n === 0) return 'Nenhuma demanda desta semana';
-  if (n === 1) return '1 demanda desta semana';
-  return `${n} demandas desta semana empurram esta meta`;
+  if (n === 0) return 'Nenhuma demanda desta semana empurra esta meta';
+  return n === 1 ? '1 demanda desta semana empurra esta meta' : `${n} demandas desta semana empurram esta meta`;
 }
 
 export function horizonte(metas) {
@@ -205,16 +231,66 @@ export function sugestao({ sexo, idade, altura, atividade, peso, objetivo = 'man
   return { tmb, gasto, kcal, proteina, gordura, carbo };
 }
 
-/**
- * Meta sugerida nova, ou null. Só avisa quando há pesagem registrada depois da meta vigente
- * e a diferença é de 100 kcal ou mais. A meta nunca muda sozinha.
- */
-export function revisaoSugerida(meta, kcalSugerida, pesos) {
+/** Meta sugerida quando difere 100 kcal ou mais da vigente; senão null. A meta nunca muda sozinha. */
+export function revisaoSugerida(meta, kcalSugerida) {
   if (!meta?.kcal || !kcalSugerida) return null;
-  if (Math.abs(Number(kcalSugerida) - meta.kcal) < 100) return null;
-  const pesouDepois = pesos.some((p) => new Date(p.criado_em) > new Date(meta.criado_em));
-  return pesouDepois ? Number(kcalSugerida) : null;
+  return Math.abs(Number(kcalSugerida) - meta.kcal) >= 100 ? Number(kcalSugerida) : null;
 }
+
+/* ---------- Refeições e alimentos ---------- */
+const fmtHora = new Intl.DateTimeFormat('en-GB', { timeZone: FUSO, hour: '2-digit', hourCycle: 'h23' });
+export const horaSP = (quando = new Date()) => Number(fmtHora.format(new Date(quando)));
+/** Até 10h café, 10–15h almoço, 15–19h lanche, depois jantar. */
+export const tipoRefeicao = (hora) => (hora < 10 ? 'cafe' : hora < 15 ? 'almoco' : hora < 19 ? 'lanche' : 'jantar');
+export const NOMES_REFEICAO = { cafe: 'Café', almoco: 'Almoço', lanche: 'Lanche', jantar: 'Jantar', outro: 'Outro' };
+
+const casa1 = (v) => Math.round(v * 10) / 10;
+export const somaItens = (itens, campo) => itens.reduce((s, i) => s + Number(i[campo] || 0), 0);
+
+/** Valores do rótulo (por porção) convertidos para 100 g. */
+export const por100 = (valor, porcaoG) => (valor == null || !(porcaoG > 0) ? null : casa1((valor * 100) / porcaoG));
+
+/** Macros de uma quantidade em gramas de um alimento da tabela "alimentos". */
+export function nutrientes(alimento, gramas) {
+  const v = (x) => casa1((Number(x || 0) * gramas) / 100);
+  return {
+    kcal: Math.round((Number(alimento.kcal_100g || 0) * gramas) / 100),
+    proteina_g: v(alimento.proteina_100g),
+    carbo_g: v(alimento.carbo_100g),
+    gordura_g: v(alimento.gordura_100g),
+    fibra_g: alimento.fibra_100g == null ? null : v(alimento.fibra_100g),
+  };
+}
+
+/** Resposta do Open Food Facts -> linha de "alimentos", ou null se vier sem nome ou sem kcal. */
+export function doOpenFoodFacts(codigo, resposta) {
+  const p = resposta?.product;
+  if (!p) return null;
+  const n = p.nutriments || {};
+  const val = (k) => (n[k] == null || n[k] === '' || !Number.isFinite(Number(n[k])) ? null : casa1(Number(n[k])));
+  const nome = String(p.product_name_pt || p.product_name || '').trim();
+  const kcal = val('energy-kcal_100g');
+  if (!nome || kcal == null) return null;
+  const porcao = Number(p.serving_quantity);
+  return {
+    codigo_barras: codigo,
+    nome: nome.slice(0, 120),
+    marca: String(p.brands || '').split(',')[0].trim().slice(0, 60) || null,
+    porcao_g: porcao > 0 ? porcao : null,
+    kcal_100g: kcal,
+    proteina_100g: val('proteins_100g'),
+    carbo_100g: val('carbohydrates_100g'),
+    gordura_100g: val('fat_100g'),
+    fibra_100g: val('fiber_100g'),
+    fonte: 'openfoodfacts',
+    conferido: false,
+  };
+}
+
+/* ---------- Treino ---------- */
+/** 1 = segunda ... 7 = domingo. */
+export const diaSemana = (d) => ((utc(d).getUTCDay() + 6) % 7) + 1;
+export const DIAS_PLANO = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 
 /* ---------- Casal ---------- */
 const nota = (f) => (f && f.metas_total > 0 ? f.metas_batidas / f.metas_total : 0);

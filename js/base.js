@@ -17,6 +17,8 @@ export const S = {
   perfis: {},
   casalId: null,
   parceiroId: null,
+  areas: [],
+  categorias: [],
   dados: {}, // últimos dados de cada tela, só em memória
 };
 

@@ -17,14 +17,24 @@ export async function carregarPessoas() {
   S.parceiroId = outro ? outro.user_id : null;
 }
 
+const lerAreas = () => sb.from('areas').select('dono_id,chave,nome,sigla,cor,fundo,ordem,ativa').then(ok)
+  .then((l) => { S.areas = R.juntarPorChave(l, S.eu); });
+const lerCategorias = () => sb.from('meta_categorias').select('dono_id,chave,nome,cor,ordem,ativa').then(ok)
+  .then((l) => { S.categorias = R.juntarPorChave(l, S.eu); });
+
+export const COLUNAS_DEMANDA = 'id,dono_id,casal_id,meta_id,titulo,area,quando,prioridade,feita,feita_em,criado_em';
+
 const leitores = {
   async demandas() {
     const segunda = R.segundaDe(hoje());
-    return sb.from('demandas')
-      .select('id,dono_id,casal_id,meta_id,titulo,area,quando,prioridade,feita,feita_em,criado_em')
-      .or(`feita.eq.false,feita_em.gte.${R.inicioDoDiaSP(segunda)}`)
-      .order('criado_em')
-      .then(ok);
+    const [lista] = await Promise.all([
+      sb.from('demandas').select(COLUNAS_DEMANDA)
+        .or(`feita.eq.false,feita_em.gte.${R.inicioDoDiaSP(segunda)}`)
+        .order('criado_em')
+        .then(ok),
+      lerAreas(),
+    ]);
+    return lista;
   },
 
   async metas() {
@@ -34,13 +44,15 @@ const leitores = {
         .eq('ativa', true).order('criado_em').then(ok),
       sb.from('demandas').select('meta_id,feita,quando').not('meta_id', 'is', null).then(ok),
       meu('treinos', 'id').gte('data', R.segundaDe(dia)).lte('data', dia).then(ok),
+      lerCategorias(),
+      lerAreas(),
     ]);
     return { metas, ligadas, treinosSemana: treinos.length };
   },
 
   async saude() {
     const dia = hoje();
-    const [metas, nutricao, agua, treinos, atividade, pesos, refeicoes, fechado, corpo, vcorpo] = await Promise.all([
+    const [metas, nutricao, agua, treinos, atividade, pesos, refeicoes, fechado, corpo, vcorpo, plano] = await Promise.all([
       meu('saude_metas', '*').lte('vigente_desde', dia).order('vigente_desde', { ascending: false }).limit(1).then(ok),
       meu('v_nutricao_dia', '*').eq('data', dia).then(ok),
       meu('v_agua_dia', 'ml').eq('data', dia).then(ok),
@@ -51,6 +63,7 @@ const leitores = {
       meu('fechamentos', 'detalhe').eq('data', dia).then(ok),
       meu('corpo', 'sexo,nascimento,idade_informada,altura_cm,peso_informado_kg,atividade').then(ok),
       meu('v_corpo', 'idade,peso_kg,peso_data,tmb_kcal,gasto_kcal,kcal_sugerida').then(ok),
+      meu('plano_treino', 'dia_semana,titulo,descanso,exercicios').order('dia_semana').then(ok),
     ]);
     return {
       dia,
@@ -65,6 +78,8 @@ const leitores = {
       fechado: fechado.length > 0,
       corpo: corpo[0] || null,
       vcorpo: vcorpo[0] || null,
+      plano,
+      planoHoje: plano.find((p) => p.dia_semana === R.diaSemana(dia)) || null,
     };
   },
 
