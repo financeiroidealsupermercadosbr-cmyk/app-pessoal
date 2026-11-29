@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1F5FBF">
+<meta name="robots" content="noindex, nofollow">
+<title>Pessoal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="preconnect" href="https://lztinqahqsxgmosdxgnk.supabase.co">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" crossorigin="anonymous">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <div id="topo"></div>
+  <div id="conteudo"></div>
+  <div id="rodape"></div>
+</div>
+<div id="folha"></div>
+<div id="avisos" aria-live="polite">
+  <div id="aviso-rede" hidden>Sem conexão</div>
+  <div id="aviso-erro" hidden></div>
+  <div id="aviso-versao" hidden><span>Nova versão disponível</span><button type="button" id="btn-atualizar">Atualizar</button></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" crossorigin="anonymous"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

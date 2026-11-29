@@ -1,0 +1,11 @@
+# Documentos internos: ficam só no computador, este repositório é público.
+BRIEFING_APP_PESSOAL_v1.md
+prototipo/
+*.zip
+# Nunca versionar segredo nem backup
+.env*
+*.sql
+*.sql.gz
+backups/
+# Navegador isolado dos testes (guarda sessão de login: nunca versionar)
+.teste/

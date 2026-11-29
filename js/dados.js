@@ -1,0 +1,80 @@
+// Leitura do banco: uma consulta por bloco, em paralelo.
+// Atenção: o banco também devolve o que o outro compartilhou, por isso o filtro por usuário.
+import * as R from './regras.js';
+import { S, sb, ok, hoje } from './base.js';
+
+const meu = (tabela, colunas) => sb.from(tabela).select(colunas).eq('user_id', S.eu);
+
+export async function carregarPessoas() {
+  const [perfis, membros] = await Promise.all([
+    sb.from('perfis').select('id,nome,inicial,cor').then(ok),
+    sb.from('casal_membros').select('casal_id,user_id').then(ok),
+  ]);
+  S.perfis = Object.fromEntries(perfis.map((p) => [p.id, p]));
+  const minha = membros.find((m) => m.user_id === S.eu);
+  const outro = minha && membros.find((m) => m.casal_id === minha.casal_id && m.user_id !== S.eu);
+  S.casalId = outro ? minha.casal_id : null;
+  S.parceiroId = outro ? outro.user_id : null;
+}
+
+const leitores = {
+  async demandas() {
+    const segunda = R.segundaDe(hoje());
+    return sb.from('demandas')
+      .select('id,dono_id,casal_id,meta_id,titulo,area,quando,prioridade,feita,feita_em,criado_em')
+      .or(`feita.eq.false,feita_em.gte.${R.inicioDoDiaSP(segunda)}`)
+      .order('criado_em')
+      .then(ok);
+  },
+
+  async metas() {
+    const dia = hoje();
+    const [metas, ligadas, treinos] = await Promise.all([
+      sb.from('metas').select('id,dono_id,casal_id,titulo,categoria,area,prazo,alvo,atual,unidade,fonte_auto,criado_em')
+        .eq('ativa', true).order('criado_em').then(ok),
+      sb.from('demandas').select('meta_id,feita,quando').not('meta_id', 'is', null).then(ok),
+      meu('treinos', 'id').gte('data', R.segundaDe(dia)).lte('data', dia).then(ok),
+    ]);
+    return { metas, ligadas, treinosSemana: treinos.length };
+  },
+
+  async saude() {
+    const dia = hoje();
+    const [metas, nutricao, agua, treinos, atividade, pesos, refeicoes, fechado] = await Promise.all([
+      meu('saude_metas', '*').lte('vigente_desde', dia).order('vigente_desde', { ascending: false }).limit(1).then(ok),
+      meu('v_nutricao_dia', '*').eq('data', dia).then(ok),
+      meu('v_agua_dia', 'ml').eq('data', dia).then(ok),
+      meu('treinos', 'modalidade,descricao,duracao_min,criado_em').eq('data', dia).order('criado_em', { ascending: false }).limit(1).then(ok),
+      meu('atividade_dia', 'passos').eq('data', dia).then(ok),
+      meu('peso', 'kg,data,criado_em').order('data', { ascending: false }).order('criado_em', { ascending: false }).limit(60).then(ok),
+      meu('refeicoes', 'id').eq('data', dia).limit(1).then(ok),
+      meu('fechamentos', 'detalhe').eq('data', dia).then(ok),
+    ]);
+    return {
+      dia,
+      meta: R.metaVigente(metas, dia),
+      nutricao: nutricao[0] || null,
+      aguaMl: Number(agua[0]?.ml || 0),
+      treino: treinos[0] || null,
+      passos: atividade[0]?.passos ?? null,
+      pesos,
+      temRefeicao: refeicoes.length > 0,
+      descanso: !!fechado[0]?.detalhe?.treino?.descanso,
+      fechado: fechado.length > 0,
+    };
+  },
+
+  async casal() {
+    if (!S.casalId) return { fechamentos: [], chaves: [] };
+    const dia = hoje();
+    const ids = [S.eu, S.parceiroId];
+    const [fechamentos, chaves] = await Promise.all([
+      sb.from('fechamentos').select('user_id,data,metas_batidas,metas_total,detalhe')
+        .in('user_id', ids).gte('data', R.segundaDe(dia)).lte('data', dia).then(ok),
+      sb.from('compartilhamento').select('user_id,placar,treinos,agua,peso,alimentacao').in('user_id', ids).then(ok),
+    ]);
+    return { fechamentos, chaves };
+  },
+};
+
+export const ler = (tela) => leitores[tela]();
