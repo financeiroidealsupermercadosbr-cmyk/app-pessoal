@@ -166,8 +166,37 @@ export function formMeta(id) {
 
 /* ---------- Metas de saúde ---------- */
 export function formMetasSaude() {
-  const m = S.dados.saude?.meta || {};
+  const d = S.dados.saude;
+  const m = d?.meta || {};
+  const c = d?.corpo || {};
+  const v = d?.vcorpo || {};
+  const idade = v.idade ?? c.idade_informada ?? null;
+  const pesoRegistrado = d?.pesos?.length ? Number(R.resumoPeso(d.pesos).kg) : null;
+
+  /** Lê o bloco "Seu corpo" como está na tela. */
+  const lerCorpo = (f) => ({
+    sexo: escolha(f, 'sexo') || null,
+    idade: c.nascimento ? idade : lerNumero(texto(f, 'idade')),
+    altura: lerNumero(texto(f, 'altura')),
+    atividade: escolha(f, 'atividade') || null,
+    peso: pesoRegistrado ?? lerNumero(texto(f, 'peso_corpo')),
+  });
+  let calculo = null;
+
   const form = abrir('Metas de saúde', `
+    <div class="cartao">
+      <span style="font-size: 14px; font-weight: 600">Seu corpo</span>
+      ${chips({ id: 'sexo', rotulo: 'Sexo' }, [['M', 'Masculino'], ['F', 'Feminino']], c.sexo)}
+      <div class="dupla">
+        ${c.nascimento
+          ? `<div class="campo"><span>Idade</span><div style="height: 44px; display: flex; align-items: center; font-size: 16px">${idade} anos</div></div>`
+          : numero('Idade', 'idade', idade)}
+        ${numero('Altura (cm)', 'altura', c.altura_cm != null ? Number(c.altura_cm) : null, true)}
+      </div>
+      ${chips({ id: 'atividade', rotulo: 'Atividade' }, R.ATIVIDADES.map(([id, nome]) => [id, nome]), c.atividade || 'moderado')}
+      ${pesoRegistrado == null ? numero('Peso (kg)', 'peso_corpo', c.peso_informado_kg != null ? Number(c.peso_informado_kg) : null, true) : ''}
+      <div data-conta style="border-top: 1px solid #EDF0F4; padding-top: 10px; display: flex; flex-direction: column; gap: 6px"></div>
+    </div>
     <div class="cartao">
       ${chips({ id: 'objetivo', rotulo: 'Objetivo' }, [['perda', 'Perda'], ['manutencao', 'Manutenção'], ['ganho', 'Ganho']], m.objetivo || 'perda')}
       <div class="dupla">${numero('Calorias (kcal)', 'kcal', m.kcal)}${numero('Proteína (g)', 'proteina_g', m.proteina_g)}</div>
@@ -179,23 +208,58 @@ export function formMetasSaude() {
     ${botaoSair()}
   `, async (f) => {
     const campos = ['kcal', 'proteina_g', 'carbo_g', 'gordura_g', 'agua_ml', 'treinos_semana', 'passos'];
-    const v = Object.fromEntries(campos.map((c) => [c, lerNumero(texto(f, c))]));
-    if (campos.some((c) => Number.isNaN(v[c]))) { erro(f, 'Confira os números.'); return false; }
-    if (['kcal', 'proteina_g', 'carbo_g', 'gordura_g', 'agua_ml'].some((c) => !v[c])) {
+    const valores = Object.fromEntries(campos.map((k) => [k, lerNumero(texto(f, k))]));
+    if (campos.some((k) => Number.isNaN(valores[k]))) { erro(f, 'Confira os números.'); return false; }
+    if (['kcal', 'proteina_g', 'carbo_g', 'gordura_g', 'agua_ml'].some((k) => !valores[k])) {
       erro(f, 'Preencha calorias, proteína, carbo, gordura e água.');
       return false;
     }
-    for (const c of campos) if (v[c] != null) v[c] = Math.round(v[c]);
+    for (const k of campos) if (valores[k] != null) valores[k] = Math.round(valores[k]);
+
+    // Corpo: só grava se foi mexido.
+    if (JSON.stringify(lerCorpo(f)) !== corpoInicial) {
+      const x = lerCorpo(f);
+      if (!R.sugestao(x)) { erro(f, 'Confira os dados do seu corpo.'); return false; }
+      const linha = { user_id: S.eu, sexo: x.sexo, altura_cm: x.altura, atividade: x.atividade };
+      if (!c.nascimento) linha.idade_informada = Math.round(x.idade);
+      if (pesoRegistrado == null) linha.peso_informado_kg = x.peso;
+      if (!(await salvar(() => sb.from('corpo').upsert(linha, { onConflict: 'user_id' })))) return false;
+    }
+
     // Uma linha por dia: dias anteriores nunca mudam; salvar de novo hoje atualiza a de hoje.
     return salvar(() => sb.from('saude_metas').upsert({
-      ...v,
+      ...valores,
       objetivo: escolha(f, 'objetivo'),
       peso_alvo_kg: m.peso_alvo_kg ?? null,
       user_id: S.eu,
       vigente_desde: hoje(),
+      criado_em: new Date().toISOString(),
     }, { onConflict: 'user_id,vigente_desde' }));
   });
   ligarSair(form);
+
+  const corpoInicial = JSON.stringify(lerCorpo(form));
+  const conta = form.querySelector('[data-conta]');
+  const atualizar = () => {
+    calculo = R.sugestao({ ...lerCorpo(form), objetivo: escolha(form, 'objetivo') });
+    conta.innerHTML = calculo
+      ? `<span style="font-size: 12px; color: #5B6577">TMB ${R.num(calculo.tmb)} kcal · gasto ${R.num(calculo.gasto)} kcal</span>
+        <span style="font-size: 14px; font-weight: 600">Meta sugerida: ${R.num(calculo.kcal)} kcal</span>
+        <span style="font-size: 12px; color: #5B6577">Proteína ${calculo.proteina} g · Gordura ${calculo.gordura} g · Carbo ${calculo.carbo} g</span>
+        <button type="button" class="chip" data-usar style="align-self: flex-start; border-color: #1F5FBF; color: #1F5FBF; font-weight: 600">Usar a sugestão</button>`
+      : '<span style="font-size: 12px; color: #5B6577">Preencha os dados para ver a meta sugerida.</span>';
+  };
+  conta.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-usar]') || !calculo) return;
+    e.stopPropagation(); // não é um chip de escolha
+    form.elements.kcal.value = calculo.kcal;
+    form.elements.proteina_g.value = calculo.proteina;
+    form.elements.gordura_g.value = calculo.gordura;
+    form.elements.carbo_g.value = calculo.carbo;
+  });
+  form.addEventListener('input', atualizar);
+  form.addEventListener('click', (e) => { if (e.target.closest('[data-grupo]')) atualizar(); });
+  atualizar();
 }
 
 /* ---------- Registrar ---------- */

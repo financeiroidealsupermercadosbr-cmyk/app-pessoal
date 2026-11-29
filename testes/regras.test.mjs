@@ -88,6 +88,27 @@ test('fechar o dia: 5 metas, descanso e limites', () => {
   assert.deepEqual([vazio.metas_batidas, vazio.completo], [0, false]);
 });
 
+test('corpo: conta igual à da view', () => {
+  // 10*82,5 + 6,25*170 - 5*30 + 5 = 1743 (1742,5 arredonda para cima); 1743 * 1,465 = 2554
+  assert.deepEqual(R.sugestao({ sexo: 'M', idade: 30, altura: 170, atividade: 'moderado', peso: 82.5, objetivo: 'perda' }),
+    { tmb: 1743, gasto: 2553, kcal: 2050, proteina: 165, gordura: 66, carbo: 199 });
+  const f = R.sugestao({ sexo: 'F', idade: 25, altura: 163, atividade: 'sedentario', peso: 55, objetivo: 'perda' });
+  assert.equal(f.tmb, 1283); // 550 + 1018,75 - 125 - 161
+  assert.equal(f.kcal, 1280 ); // gasto 1540 - 500 fica abaixo da TMB: usa a TMB
+  assert.equal(R.sugestao({ sexo: 'M', idade: 30, altura: 170, atividade: 'leve', peso: 80, objetivo: 'ganho' }).proteina, 144);
+  assert.equal(R.sugestao({ sexo: 'M', idade: null, altura: 170, atividade: 'leve', peso: 80 }), null);
+});
+
+test('aviso de meta sugerida: só com pesagem nova e diferença de 100 ou mais', () => {
+  const meta = { kcal: 2000, criado_em: '2026-11-29T10:00:00Z' };
+  const depois = [{ criado_em: '2026-11-29T11:00:00Z' }];
+  assert.equal(R.revisaoSugerida(meta, 2100, depois), 2100);
+  assert.equal(R.revisaoSugerida(meta, 1900, depois), 1900);
+  assert.equal(R.revisaoSugerida(meta, 2090, depois), null);
+  assert.equal(R.revisaoSugerida(meta, 2300, [{ criado_em: '2026-11-29T09:00:00Z' }]), null);
+  assert.equal(R.revisaoSugerida(null, 2300, depois), null);
+});
+
 test('placar do casal e dias vencidos', () => {
   const f = (user_id, data, metas_batidas, metas_total = 5) => ({ user_id, data, metas_batidas, metas_total });
   assert.equal(R.vencedor(f('a', 'x', 4), f('b', 'x', 3)), 'a');

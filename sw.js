@@ -1,6 +1,6 @@
 // Guarda os arquivos do app. Os dados vêm sempre do banco (nunca passam por aqui).
 // A CADA PUBLICAÇÃO: suba o número da versão, senão o celular não recebe o aviso.
-const VERSAO = 'pessoal-v1';
+const VERSAO = 'pessoal-v2';
 const ARQUIVOS = [
   './', 'index.html', 'app.css', 'manifest.webmanifest',
   'js/app.js', 'js/base.js', 'js/dados.js', 'js/folhas.js', 'js/icones.js', 'js/regras.js', 'js/telas.js',

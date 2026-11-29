@@ -225,18 +225,27 @@ function saudeEu() {
     const sinal = p.diff < 0 ? '−' : p.diff > 0 ? '+' : '';
     diff = ` <span style="font-size: 12px; font-weight: 600; color: ${bom ? '#15803D' : '#5B6577'}">${sinal}${R.num(Math.abs(p.diff), 1)}</span>`;
   }
-  const pequeno = (acao, nome, valor) => `<div role="button" tabindex="0" data-acao="registrar" data-v="${acao}" style="${CARTAO} padding: 12px 14px; display: flex; flex-direction: column; gap: 2px">
+  const pequeno = (acao, nome, valor, linha = '') => `<div role="button" tabindex="0" data-acao="registrar" data-v="${acao}" style="${CARTAO} padding: 12px 14px; display: flex; flex-direction: column; gap: 2px">
     <span style="font-size: 12px; color: #5B6577">${nome}</span>
-    <span style="font-size: 18px; font-weight: 700">${valor}</span>
+    <span style="font-size: 18px; font-weight: 700">${valor}</span>${linha}
   </div>`;
+  const c = d.vcorpo;
+  const linhaTmb = c?.tmb_kcal
+    ? `<span style="font-size: 10px; color: #5B6577">TMB ${R.num(c.tmb_kcal)} kcal · gasto ${R.num(c.gasto_kcal)}</span>`
+    : '';
+  const nova = R.revisaoSugerida(meta, c?.kcal_sugerida, d.pesos);
+  const aviso = nova
+    ? `<div style="font-size: 12px; color: #5B6577; text-align: center">Meta sugerida mudou: ${R.num(nova)} kcal · <button type="button" class="toque" data-acao="metas-saude" style="border: 0; background: transparent; padding: 0; ${F} font-size: 12px; font-weight: 600; color: #1F5FBF">Revisar</button></div>`
+    : '';
 
   return {
     topo,
     conteudo: `<div class="corpo">${anelHtml}${agua}${treino}
       <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
         ${pequeno('passos', 'Passos', d.passos != null ? R.num(d.passos) : '—')}
-        ${pequeno('peso', 'Peso', p ? `${R.num(p.kg, 1, 2)} kg${diff}` : '—')}
+        ${pequeno('peso', 'Peso', p ? `${R.num(p.kg, 1, 2)} kg${diff}` : '—', linhaTmb)}
       </div>
+      ${aviso}
       <button type="button" data-acao="fechar-dia" style="margin-top: auto; height: 50px; border-radius: 14px; border: 1.5px solid #1F5FBF; background: #FFFFFF; color: #1F5FBF; ${F} font-size: 15px; font-weight: 600">Fechar meu dia</button>
     </div>`,
   };

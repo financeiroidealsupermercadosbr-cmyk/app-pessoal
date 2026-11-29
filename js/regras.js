@@ -180,6 +180,42 @@ export function fechamento({ meta, nutricao, aguaMl, treino, temRefeicao, descan
   };
 }
 
+/* ---------- Corpo ---------- */
+export const ATIVIDADES = [
+  ['sedentario', 'Sedentário', 1200], ['leve', 'Leve', 1375], ['moderado', 'Moderado', 1465],
+  ['ativo', 'Ativo', 1550], ['muito_ativo', 'Muito ativo', 1725],
+]; // fator em milésimos, para arredondar igual ao banco
+
+/**
+ * Mesma conta da view v_corpo, para mostrar ao vivo na folha antes de salvar.
+ * O carboidrato é o que sobra das calorias. Devolve null se faltar algum dado.
+ */
+export function sugestao({ sexo, idade, altura, atividade, peso, objetivo = 'manutencao' }) {
+  const fator = ATIVIDADES.find((a) => a[0] === atividade)?.[2];
+  if (!['M', 'F'].includes(sexo) || !fator || !(idade >= 10 && idade <= 100) || !(altura >= 120 && altura <= 230) || !(peso >= 30 && peso <= 300)) return null;
+  const pesoC = Math.round(peso * 100); // centésimos de kg
+  const tmb = Math.round((1000 * pesoC + 625 * Math.round(altura * 100)) / 10000 - 5 * idade + (sexo === 'M' ? 5 : -161));
+  const gasto = Math.round((tmb * fator) / 1000);
+  const alvo = objetivo === 'perda' ? Math.max(gasto - 500, tmb) : objetivo === 'ganho' ? gasto + 300 : gasto;
+  const kcal = Math.round(alvo / 10) * 10;
+  const porKg = objetivo === 'perda' ? (sexo === 'M' ? 20 : 18) : objetivo === 'ganho' ? 18 : 16;
+  const proteina = Math.round((pesoC * porKg) / 1000);
+  const gordura = Math.round((pesoC * 8) / 1000);
+  const carbo = Math.max(0, Math.round((kcal - 4 * proteina - 9 * gordura) / 4));
+  return { tmb, gasto, kcal, proteina, gordura, carbo };
+}
+
+/**
+ * Meta sugerida nova, ou null. Só avisa quando há pesagem registrada depois da meta vigente
+ * e a diferença é de 100 kcal ou mais. A meta nunca muda sozinha.
+ */
+export function revisaoSugerida(meta, kcalSugerida, pesos) {
+  if (!meta?.kcal || !kcalSugerida) return null;
+  if (Math.abs(Number(kcalSugerida) - meta.kcal) < 100) return null;
+  const pesouDepois = pesos.some((p) => new Date(p.criado_em) > new Date(meta.criado_em));
+  return pesouDepois ? Number(kcalSugerida) : null;
+}
+
 /* ---------- Casal ---------- */
 const nota = (f) => (f && f.metas_total > 0 ? f.metas_batidas / f.metas_total : 0);
 

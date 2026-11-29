@@ -40,7 +40,7 @@ const leitores = {
 
   async saude() {
     const dia = hoje();
-    const [metas, nutricao, agua, treinos, atividade, pesos, refeicoes, fechado] = await Promise.all([
+    const [metas, nutricao, agua, treinos, atividade, pesos, refeicoes, fechado, corpo, vcorpo] = await Promise.all([
       meu('saude_metas', '*').lte('vigente_desde', dia).order('vigente_desde', { ascending: false }).limit(1).then(ok),
       meu('v_nutricao_dia', '*').eq('data', dia).then(ok),
       meu('v_agua_dia', 'ml').eq('data', dia).then(ok),
@@ -49,6 +49,8 @@ const leitores = {
       meu('peso', 'kg,data,criado_em').order('data', { ascending: false }).order('criado_em', { ascending: false }).limit(60).then(ok),
       meu('refeicoes', 'id').eq('data', dia).limit(1).then(ok),
       meu('fechamentos', 'detalhe').eq('data', dia).then(ok),
+      meu('corpo', 'sexo,nascimento,idade_informada,altura_cm,peso_informado_kg,atividade').then(ok),
+      meu('v_corpo', 'idade,peso_kg,peso_data,tmb_kcal,gasto_kcal,kcal_sugerida').then(ok),
     ]);
     return {
       dia,
@@ -61,6 +63,8 @@ const leitores = {
       temRefeicao: refeicoes.length > 0,
       descanso: !!fechado[0]?.detalhe?.treino?.descanso,
       fechado: fechado.length > 0,
+      corpo: corpo[0] || null,
+      vcorpo: vcorpo[0] || null,
     };
   },
 
