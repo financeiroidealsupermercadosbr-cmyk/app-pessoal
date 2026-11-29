@@ -1,6 +1,9 @@
 /* Os estilos das telas são inline, copiados do protótipo. Aqui fica só a moldura. */
 html, body { margin: 0; height: 100%; background: #F3F5F9; }
 body { font-family: Inter, system-ui, sans-serif; color: #0F172A; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+/* Segurar o dedo não seleciona texto (senão o Android abre a busca do Google). Só nos campos. */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, [contenteditable]:not([contenteditable="false"]) { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 a { color: #1F5FBF; } a:hover { color: #174A96; }
 button, input, select { font-family: Inter, system-ui, sans-serif; }
 button, [data-acao] { cursor: pointer; touch-action: manipulation; }
