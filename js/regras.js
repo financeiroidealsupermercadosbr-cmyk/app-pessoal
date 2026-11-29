@@ -318,21 +318,19 @@ export function diasVencidos(fechamentos, idA, idB, hoje) {
   return { a, b, contados, dias };
 }
 
-/** Texto embaixo do ✔ / – na tabela. mostrar = chaves de quem é dono do dado. */
+/**
+ * Texto embaixo do ✔ / – na tabela. mostrar = chaves de quem é dono do dado.
+ * Com a chave desligada o banco manda só {ok, descanso}: aparece "não compartilhado".
+ */
 export function valorCelula(linha, detalhe, mostrar) {
   const d = detalhe?.[linha];
   if (!d) return '';
-  if (linha === 'calorias') return mostrar.alimentacao ? num(d.valor) : '';
-  if (linha === 'proteina') {
-    if (!mostrar.alimentacao) return '';
-    return d.ok || d.alvo == null ? `${num(d.valor)} g` : `${num(d.valor)}/${num(d.alvo)} g`;
-  }
-  if (linha === 'macros') return mostrar.alimentacao ? (d.ok ? 'no alvo' : 'fora') : '';
-  if (linha === 'agua') {
-    if (!mostrar.agua) return '';
-    return d.ok || d.alvo == null ? `${litros(d.valor)} L` : `${litros(d.valor)}/${litros(d.alvo)} L`;
-  }
-  if (d.descanso) return 'descanso';
-  if (!mostrar.treinos) return '';
+  if (linha === 'treino' && d.descanso) return 'descanso';
+  const chave = linha === 'agua' ? 'agua' : linha === 'treino' ? 'treinos' : 'alimentacao';
+  if (!mostrar[chave] || !((linha === 'macros' ? 'carbo' : 'valor') in d)) return 'não compartilhado';
+  if (linha === 'calorias') return num(d.valor);
+  if (linha === 'proteina') return d.ok || d.alvo == null ? `${num(d.valor)} g` : `${num(d.valor)}/${num(d.alvo)} g`;
+  if (linha === 'macros') return d.ok ? 'no alvo' : 'fora';
+  if (linha === 'agua') return d.ok || d.alvo == null ? `${litros(d.valor)} L` : `${litros(d.valor)}/${litros(d.alvo)} L`;
   return d.valor ? `${num(d.valor)} min` : '';
 }

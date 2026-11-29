@@ -158,6 +158,10 @@ test('valores da tabela respeitam as chaves de quem é dono', () => {
   assert.equal(R.valorCelula('proteina', det, tudo), '88/110 g');
   assert.equal(R.valorCelula('agua', det, tudo), '2,5 L');
   assert.equal(R.valorCelula('treino', det, tudo), 'descanso');
-  assert.equal(R.valorCelula('calorias', det, {}), '');
-  assert.equal(R.valorCelula('agua', det, {}), '');
+  assert.equal(R.valorCelula('calorias', det, {}), 'não compartilhado');
+  assert.equal(R.valorCelula('agua', det, {}), 'não compartilhado');
+  // o banco já corta o valor quando a chave está desligada
+  assert.equal(R.valorCelula('agua', { agua: { ok: true } }, tudo), 'não compartilhado');
+  assert.equal(R.valorCelula('macros', { macros: { ok: false } }, tudo), 'não compartilhado');
+  assert.equal(R.valorCelula('treino', { treino: { ok: false, valor: null, descanso: false } }, tudo), '');
 });

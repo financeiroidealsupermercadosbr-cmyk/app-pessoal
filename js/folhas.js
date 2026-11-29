@@ -30,8 +30,8 @@ export async function verDemanda(d, { dividir = false } = {}) {
   }
   passos = passos.map((p) => ({ ...p }));
   d = { ...d, passos };
-  // o passo herda o dono: só quem é dono consegue incluir
-  const podeAdicionar = d.dono_id === S.eu;
+  // dono, ou o outro do casal quando a demanda é compartilhada
+  const podeAdicionar = d.dono_id === S.eu || (!!S.casalId && d.casal_id === S.casalId);
   const comPassos = passos.length > 0 || dividir;
   const a = R.visualArea(S.areas, d.area);
   const form = abrir('Demanda', `
@@ -128,14 +128,14 @@ export async function editarDemanda(d) {
       ${S.casalId ? interruptor('Compartilhar com o casal', 'casal', d.casal_id, meu ? '' : 'disabled') : ''}
     </div>
     ${botaoSalvar()}
-    ${!d.passos?.length && !d.feita && meu ? '<button type="button" class="secundario azul" data-dividir>Dividir em passos</button>' : ''}
+    ${!d.passos?.length && !d.feita && (meu || d.casal_id) ? '<button type="button" class="secundario azul" data-dividir>Dividir em passos</button>' : ''}
     <div data-acoes style="display: flex; flex-direction: column"><button type="button" class="discreto perigo" data-apagar>Apagar</button></div>
   `, async (f) => {
     const titulo = texto(f, 'titulo');
     if (!titulo) { erro(f, 'Escreva o título.'); return false; }
     const area = escolha(f, 'area') || d.area;
     const casal_id = S.casalId ? (ligado(f, 'casal') ? S.casalId : null) : d.casal_id;
-    let feito = await salvar(() => sb.from('demandas').update({
+    const feito = await salvar(() => sb.from('demandas').update({
       titulo,
       area,
       quando: escolha(f, 'quando'),
@@ -143,8 +143,6 @@ export async function editarDemanda(d) {
       meta_id: f.elements.meta.value || null,
       casal_id,
     }).eq('id', d.id));
-    // os passos acompanham o compartilhamento da principal (o banco só copia na criação)
-    if (feito && casal_id !== d.casal_id) feito = await salvar(() => sb.from('demandas').update({ casal_id }).eq('pai_id', d.id));
     if (feito) guardar(`area:${S.eu}`, area);
     return feito;
   });

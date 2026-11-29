@@ -321,9 +321,10 @@ function saudeCasal() {
   const celula = (p, chave) => {
     const det = p.hoje?.detalhe?.[chave];
     const ok = !!det?.ok;
+    const valor = p.hoje ? R.valorCelula(chave, p.hoje.detalhe, p.mostrar) : '';
     return `<div style="display: flex; flex-direction: column; align-items: center; gap: 1px">
       <span style="${bolinhaOk(ok)}">${ok ? '✔' : '–'}</span>
-      <span style="font-size: 11px; color: #5B6577">${p.hoje ? R.valorCelula(chave, p.hoje.detalhe, p.mostrar) : ''}</span>
+      <span style="font-size: ${valor === 'não compartilhado' ? 9.5 : 11}px; line-height: 1.15; text-align: center; color: #5B6577">${valor}</span>
     </div>`;
   };
   const linhas = [

@@ -97,8 +97,8 @@ const leitores = {
     const dia = hoje();
     const ids = [S.eu, S.parceiroId];
     const [fechamentos, chaves] = await Promise.all([
-      sb.from('fechamentos').select('user_id,data,metas_batidas,metas_total,detalhe')
-        .in('user_id', ids).gte('data', R.segundaDe(dia)).lte('data', dia).then(ok),
+      // o banco entrega o meu completo e o do outro só com o que ele compartilha
+      sb.rpc('placar_casal', { p_de: R.segundaDe(dia), p_ate: dia }).then(ok),
       sb.from('compartilhamento').select('user_id,placar,treinos,agua,peso,alimentacao').in('user_id', ids).then(ok),
     ]);
     return { fechamentos, chaves };

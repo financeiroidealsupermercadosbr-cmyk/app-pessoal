@@ -59,11 +59,8 @@ export function ligarPassos(form, d, passos, { aoMudarQuantidade = () => {} } = 
     for (const [id, el] of itens) el.classList.toggle('proximo', id === proximo?.id);
     bloco.querySelector('[data-titulo-feitos]').hidden = n === 0;
     d.feita = passos.length > 0 && n === passos.length;
-    // principal concluída não recebe passo novo (o banco não a reabriria)
-    if (mais) {
-      mais.hidden = d.feita || !caixaNovo.hidden;
-      if (d.feita) caixaNovo.hidden = true;
-    }
+    // passo novo numa principal concluída: o banco a reabre
+    if (mais) mais.hidden = !caixaNovo.hidden;
   }
 
   /** Cada passo no seu grupo, na ordem; quem muda de lugar desliza (~300 ms). */
