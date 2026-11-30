@@ -50,14 +50,14 @@ function barrasKcal(grupos) {
     const valor = g.kcal == null ? 'sem registro' : `${g.estimado ? '≈' : ''}${R.num(g.kcal)} kcal${g.meta ? ` · meta ${R.num(g.meta)}` : ''}`;
     return `<button type="button" class="coluna" data-acao="barra" data-v="${esc(`${g.longo}: ${valor}`)}" aria-label="${esc(`${g.longo}: ${valor}`)}">
       <span class="trilho">
-        ${g.kcal ? `<span class="encher${acima ? ' acima' : ''}" style="height: ${alt(g.kcal)}%"></span>` : ''}
+        ${g.kcal ? `<span class="encher${!g.meta ? ' sem' : acima ? ' acima' : ''}" style="height: ${alt(g.kcal)}%"></span>` : ''}
         ${g.meta ? `<span class="meta-linha" style="bottom: ${alt(g.meta)}%"></span>` : ''}
       </span>
       <span class="rotulo">${g.nome}</span>
     </button>`;
   }).join('')}</div>
   <div class="suave" id="barra-valor" aria-live="polite">Toque numa barra para ver o número.</div>
-  <div class="legenda"><span><i style="background: #1F5FBF"></i>dentro da meta</span><span><i style="background: #C2410C"></i>acima</span><span><i class="traco"></i>meta</span></div>`;
+  <div class="legenda"><span><i style="background: #1F5FBF"></i>dentro da meta</span><span><i style="background: #C2410C"></i>acima</span><span><i class="traco"></i>meta</span>${grupos.some((g) => g.kcal && !g.meta) ? '<span><i style="background: #8792A2"></i>sem meta na época</span>' : ''}</div>`;
 }
 
 /** Curva do peso no período. */
