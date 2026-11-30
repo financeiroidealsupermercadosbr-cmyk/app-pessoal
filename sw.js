@@ -1,9 +1,9 @@
 // Guarda os arquivos do app. Os dados vêm sempre do banco (nunca passam por aqui).
 // A CADA PUBLICAÇÃO: suba o número da versão, senão o celular não recebe o aviso.
-const VERSAO = 'pessoal-v8';
+const VERSAO = 'pessoal-v9';
 const ARQUIVOS = [
   './', 'index.html', 'app.css', 'manifest.webmanifest',
-  'js/app.js', 'js/base.js', 'js/dados.js', 'js/folha.js', 'js/folhas.js', 'js/habitos.js', 'js/icones.js', 'js/leitor.js', 'js/partes.js', 'js/passos.js',
+  'js/app.js', 'js/base.js', 'js/dados.js', 'js/folha.js', 'js/folhas.js', 'js/habitos.js', 'js/historico.js', 'js/icones.js', 'js/leitor.js', 'js/partes.js', 'js/passos.js',
   'js/regras.js', 'js/saude.js', 'js/telas.js',
   'icones/icone-192.png', 'icones/icone-512.png',
 ];

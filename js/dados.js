@@ -3,6 +3,7 @@
 import * as R from './regras.js';
 import { S, sb, ok, hoje } from './base.js';
 import { COLUNAS_DEMANDA, ordenar } from './passos.js';
+import { lerHistorico } from './historico.js';
 
 const meu = (tabela, colunas) => sb.from(tabela).select(colunas).eq('user_id', S.eu);
 
@@ -112,4 +113,4 @@ const leitores = {
   },
 };
 
-export const ler = (tela) => leitores[tela]();
+export const ler = (tela) => (tela.startsWith('hist:') ? lerHistorico(tela) : leitores[tela]());

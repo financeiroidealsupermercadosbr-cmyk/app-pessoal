@@ -73,6 +73,25 @@ test('hábitos: sono vale para ontem; conta só a semana', () => {
   assert.equal(R.feitosNaSemana(reg, 'h', '2026-11-29'), 2);
 });
 
+test('histórico: períodos, fatias, médias, peso e placar', () => {
+  const s = R.periodo('semana', 0, '2026-11-30');
+  assert.deepEqual([s.de, s.ate, s.dias.length], ['2026-11-30', '2026-12-06', 7]);
+  assert.equal(R.periodo('semana', 1, '2026-11-30').de, '2026-11-23');
+  const m = R.periodo('mes', 0, '2026-11-30');
+  assert.deepEqual([m.de, m.ate, m.nome], ['2026-11-01', '2026-11-30', 'Novembro 2026']);
+  assert.equal(R.periodo('mes', 11, '2026-11-30').de, '2025-12-01');
+  assert.equal(R.periodo('mes', 0, '2028-02-10').ate, '2028-02-29');
+  assert.deepEqual(R.fatias('mes', m.dias).map((f) => f.nome), ['1', '2–8', '9–15', '16–22', '23–29', '30']);
+  assert.equal(R.media([null, undefined, 10, 20]), 15);
+  assert.equal(R.media([]), null);
+  assert.deepEqual(R.pesosPorDia([{ data: '2026-11-02', kg: '81', criado_em: '2' }, { data: '2026-11-02', kg: '80', criado_em: '3' }, { data: '2026-11-01', kg: 82, criado_em: '1' }]),
+    [{ data: '2026-11-01', kg: 82 }, { data: '2026-11-02', kg: 80 }]);
+  const f = (user_id, data, b, t, detalhe = {}) => ({ user_id, data, metas_batidas: b, metas_total: t, detalhe });
+  const p = R.placarPeriodo([f('a', '2026-11-30', 4, 5, { agua: { ok: true }, treino: { ok: false, descanso: true } }), f('b', '2026-11-30', 2, 5), f('a', '2026-12-01', 1, 4)], 'a', 'b', s.dias);
+  assert.deepEqual([p.a.batidas, p.a.total, p.a.venceu, p.b.venceu], [5, 9, 1, 0]);
+  assert.deepEqual(p.a.porMeta, { agua: { ok: 1, total: 1 } });
+});
+
 test('dia da semana do plano: segunda = 1, domingo = 7', () => {
   assert.equal(R.diaSemana('2026-11-23'), 1);
   assert.equal(R.diaSemana('2026-11-29'), 7);

@@ -4,6 +4,7 @@ import * as I from './icones.js';
 import { S, esc, hoje } from './base.js';
 import { dupla, bolinhas, selo, anelPassos, DUAS_LINHAS } from './partes.js';
 import { faixaHabitos } from './habitos.js';
+import { navegacao, historicoEu, historicoCasal } from './historico.js';
 
 const F = 'font-family: Inter, system-ui, sans-serif;';
 const CARTAO = 'background: #FFFFFF; border: 1px solid #E3E8F0; border-radius: 14px;';
@@ -52,6 +53,7 @@ function segmentos(lista, atual, acao, altura, fonte) {
 }
 
 const vazio = (t) => `<div class="vazio">${t}</div>`;
+const seletorPeriodo = () => segmentos([['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']], S.periodo, 'periodo', 34, 13);
 
 /* ---------- Demandas ---------- */
 /** Principal com passos: anel no lugar do check, próximo passo e contagem. */
@@ -176,8 +178,9 @@ function saudeEu() {
     ${seletor()}
     <button type="button" data-acao="habitos" aria-label="Meus hábitos" style="width: 36px; height: 36px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.16); color: #FFFFFF; display: flex; align-items: center; justify-content: center">${I.engrenagem}</button>
   </div>`;
-  const topo = cabecalho(R.dataExtensoCurta(dia), 'Meu dia', engrenagem, 18);
-  if (!d) return { topo, conteudo: '<div class="corpo"></div>' };
+  const topo = cabecalho(R.dataExtensoCurta(dia), S.periodo === 'dia' ? 'Meu dia' : 'Histórico', engrenagem, 18);
+  if (S.periodo !== 'dia') return { topo, conteudo: historico(historicoEu) };
+  if (!d) return { topo, conteudo: `${seletorPeriodo()}<div class="corpo"></div>` };
 
   const meta = d.meta;
   const n = d.nutricao || {};
@@ -262,7 +265,7 @@ function saudeEu() {
 
   return {
     topo,
-    conteudo: `<div class="corpo">${anelHtml}${agua}${treino}
+    conteudo: `${seletorPeriodo()}<div class="corpo">${anelHtml}${agua}${treino}
       <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
         ${pequeno('passos', 'Passos', d.passos != null ? R.num(d.passos) : '—')}
         ${pequeno('peso', 'Peso', p ? `${R.num(p.kg, 1, 2)} kg${diff}` : '—', linhaTmb)}
@@ -288,7 +291,8 @@ function saudeCasal() {
     <button type="button" data-acao="compartilhar" aria-label="O que eu compartilho" style="width: 36px; height: 36px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.16); color: #FFFFFF; display: flex; align-items: center; justify-content: center">${I.engrenagem}</button>
   </div>`;
   const topo = cabecalho(`Hoje, ${R.dataCurta(dia)}`, 'Casal', direita, 18);
-  if (!d) return { topo, conteudo: '<div class="corpo"></div>' };
+  if (S.periodo !== 'dia') return { topo, conteudo: historico(historicoCasal) };
+  if (!d) return { topo, conteudo: `${seletorPeriodo()}<div class="corpo"></div>` };
 
   const [a, b] = dupla();
   const pessoas = [a, b].map((p) => {
@@ -359,7 +363,7 @@ function saudeCasal() {
 
   return {
     topo,
-    conteudo: `<div class="corpo">
+    conteudo: `${seletorPeriodo()}<div class="corpo">
       <div style="${CARTAO} padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
         <span style="font-size: 14px; font-weight: 600">Quem fechou melhor o dia</span>
         <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">${caixa(pessoas[0], 'a')}${caixa(pessoas[1], 'b')}</div>
@@ -395,5 +399,16 @@ function saudeCasal() {
   };
 }
 
-export const chaveDaTela = () => (S.tela === 'saude' ? (S.sub === 'casal' ? 'casal' : 'saude') : S.tela);
-export const montar = () => ({ demandas, metas, saude: saudeEu, casal: saudeCasal })[chaveDaTela()]();
+/** Semana e Mês: o período vem do que foi escolhido, os números do que já chegou. */
+function historico(desenho) {
+  const d = S.dados[chaveDaTela()];
+  const p = d?.p || R.periodo(S.periodo, S.recuo, hoje());
+  return `${seletorPeriodo()}<div class="corpo">${navegacao(p, S.recuo)}${d ? desenho(d) : ''}</div>`;
+}
+
+export const chaveDaTela = () => {
+  if (S.tela !== 'saude') return S.tela;
+  if (S.periodo !== 'dia') return `hist:${S.sub}:${S.periodo}:${S.recuo}`;
+  return S.sub === 'casal' ? 'casal' : 'saude';
+};
+export const montar = () => ({ demandas, metas, saude: S.sub === 'casal' ? saudeCasal : saudeEu })[S.tela]();

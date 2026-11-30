@@ -12,6 +12,8 @@ export const S = {
   eu: null,
   tela: 'demandas', // demandas | metas | saude
   sub: 'eu', // eu | casal
+  periodo: 'dia', // Saúde: dia | semana | mes
+  recuo: 0, // quantas semanas ou meses para trás
   aba: 'hoje',
   filtro: 'todas',
   perfis: {},

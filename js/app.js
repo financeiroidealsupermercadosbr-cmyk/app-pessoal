@@ -122,6 +122,9 @@ const demandaDe = (id) => S.dados.demandas?.find((x) => x.id === id);
 const acoes = {
   tela: (v) => trocar({ tela: v }),
   sub: (v) => trocar({ sub: v }),
+  periodo: (v) => trocar({ periodo: v, recuo: 0 }),
+  recuo: (v) => trocar({ recuo: Math.max(0, S.recuo + Number(v)) }),
+  barra: (v) => { $('#barra-valor').textContent = v; },
   aba: (v) => trocar({ aba: v }),
   filtro: (v) => trocar({ filtro: v }),
   marcar,
@@ -202,7 +205,7 @@ function telaLogin() {
 }
 
 function limpar() {
-  Object.assign(S, { eu: null, tela: 'demandas', sub: 'eu', aba: 'hoje', filtro: 'todas', perfis: {}, casalId: null, parceiroId: null, areas: [], categorias: [], dados: {} });
+  Object.assign(S, { eu: null, tela: 'demandas', sub: 'eu', periodo: 'dia', recuo: 0, aba: 'hoje', filtro: 'todas', perfis: {}, casalId: null, parceiroId: null, areas: [], categorias: [], dados: {} });
 }
 
 function entrar(id) {

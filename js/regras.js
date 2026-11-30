@@ -299,6 +299,83 @@ export function doOpenFoodFacts(codigo, resposta) {
 export const diaSemana = (d) => ((utc(d).getUTCDay() + 6) % 7) + 1;
 export const DIAS_PLANO = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 
+/* ---------- Histórico ---------- */
+/** Semana (segunda a domingo) ou mês do calendário; recuo 0 = o atual, 1 = o anterior... */
+export function periodo(tipo, recuo, hoje) {
+  let de, ate, nome;
+  if (tipo === 'semana') {
+    de = somaDias(segundaDe(hoje), -7 * recuo);
+    ate = somaDias(de, 6);
+    nome = `${dataCurta(de)} a ${dataCurta(ate)}`;
+  } else {
+    const x = utc(`${hoje.slice(0, 7)}-01`);
+    x.setUTCMonth(x.getUTCMonth() - recuo);
+    const ano = x.getUTCFullYear(), mes = x.getUTCMonth();
+    de = `${ano}-${String(mes + 1).padStart(2, '0')}-01`;
+    ate = somaDias(de, new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate() - 1);
+    nome = `${MESES[mes].charAt(0).toUpperCase()}${MESES[mes].slice(1)} ${ano}`;
+  }
+  const dias = [];
+  for (let d = de; d <= ate; d = somaDias(d, 1)) dias.push(d);
+  return { de, ate, nome, dias };
+}
+
+/** Grupos de dias: na semana, um por dia; no mês, um por semana (cortada nas bordas do mês). */
+export function fatias(tipo, dias) {
+  if (tipo === 'semana') {
+    return dias.map((d) => ({ nome: DIAS[utc(d).getUTCDay()].slice(0, 3), longo: dataExtensoCurta(d), dias: [d] }));
+  }
+  const semanas = [];
+  for (const d of dias) {
+    const s = segundaDe(d);
+    if (semanas.at(-1)?.segunda !== s) semanas.push({ segunda: s, dias: [] });
+    semanas.at(-1).dias.push(d);
+  }
+  return semanas.map((s) => {
+    const a = Number(s.dias[0].slice(8)), b = Number(s.dias.at(-1).slice(8));
+    return { nome: a === b ? `${a}` : `${a}–${b}`, longo: `${dataCurta(s.dias[0])} a ${dataCurta(s.dias.at(-1))}`, dias: s.dias };
+  });
+}
+
+/** Média só dos dias com registro; null quando não há nenhum. */
+export function media(valores) {
+  const v = valores.filter((x) => x != null).map(Number);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+
+/** O último peso de cada dia, em ordem de data. */
+export function pesosPorDia(pesos) {
+  const porDia = new Map();
+  for (const p of [...pesos].sort((a, b) => a.data.localeCompare(b.data) || String(a.criado_em).localeCompare(String(b.criado_em)))) {
+    porDia.set(p.data, Number(p.kg));
+  }
+  return [...porDia].map(([data, kg]) => ({ data, kg }));
+}
+
+/** Dias vencidos e metas batidas de cada um no período (só dias em que os dois fecharam contam vitória). */
+export function placarPeriodo(fechamentos, idA, idB, dias) {
+  const de = (id, d) => fechamentos.find((f) => f.user_id === id && f.data === d);
+  const soma = (id) => {
+    const l = dias.map((d) => de(id, d)).filter(Boolean);
+    const porMeta = {};
+    for (const f of l) {
+      for (const [k, v] of Object.entries(f.detalhe || {})) {
+        if (k === 'treino' && v.descanso) continue;
+        porMeta[k] ||= { ok: 0, total: 0 };
+        porMeta[k].total++;
+        if (v.ok) porMeta[k].ok++;
+      }
+    }
+    return { fechados: l.length, batidas: l.reduce((s, f) => s + f.metas_batidas, 0), total: l.reduce((s, f) => s + f.metas_total, 0), porMeta };
+  };
+  const venceu = { a: 0, b: 0 };
+  for (const d of dias) {
+    const v = vencedor(de(idA, d), de(idB, d));
+    if (v === 'a' || v === 'b') venceu[v]++;
+  }
+  return { a: { ...soma(idA), venceu: venceu.a }, b: { ...soma(idB), venceu: venceu.b } };
+}
+
 /* ---------- Casal ---------- */
 const nota = (f) => (f && f.metas_total > 0 ? f.metas_batidas / f.metas_total : 0);
 

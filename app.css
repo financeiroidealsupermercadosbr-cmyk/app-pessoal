@@ -128,6 +128,28 @@ button:disabled { cursor: default; }
 .novo-passo input { flex-grow: 1; width: 0; min-width: 0; height: 44px; box-sizing: border-box; border-radius: 12px; border: 1px solid #D5DCE6; background: #F7F9FC; padding: 0 12px; font-size: 16px; color: #0F172A; }
 @media (prefers-reduced-motion: reduce) { .anel-passos .progresso, .anel-passos .certo, .passo, .passo-check, .passo .traco, .passo-titulo { transition: none !important; } }
 
+/* Histórico: semana e mês */
+.periodo { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 600; }
+.seta { width: 40px; height: 34px; border-radius: 10px; border: 1px solid #D5DCE6; background: #FFFFFF; color: #334155; font-size: 20px; line-height: 1; }
+.seta:disabled { opacity: .35; }
+.barras { display: grid; gap: 4px; }
+.coluna { border: 0; background: transparent; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.trilho { position: relative; width: 100%; height: 110px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid #D5DCE6; }
+.encher { width: 60%; max-width: 24px; background: #1F5FBF; border-radius: 4px 4px 0 0; }
+.encher.acima { background: #C2410C; }
+.meta-linha { position: absolute; left: 6%; right: 6%; height: 2px; background: #0F172A; opacity: .55; }
+.coluna .rotulo { font-size: 11px; color: #5B6577; white-space: nowrap; }
+.legenda { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: #5B6577; }
+.legenda span { display: flex; align-items: center; gap: 5px; }
+.legenda i { width: 10px; height: 10px; border-radius: 3px; }
+.legenda i.traco { width: 14px; height: 2px; border-radius: 0; background: #0F172A; opacity: .55; }
+.historico { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.historico th, .historico td { padding: 6px 0; text-align: right; border-top: 1px solid #EDF0F4; }
+.historico thead th { border-top: 0; font-size: 12px; color: #5B6577; font-weight: 600; }
+.historico th:first-child { text-align: left; font-weight: 500; }
+.historico small { font-size: 10px; color: #5B6577; }
+.curva { width: 100%; height: auto; display: block; overflow: visible; }
+
 /* Hábitos: faixa de uma linha, rola para o lado */
 .habitos { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .habitos-titulo { font-size: 12px; color: #5B6577; }
