@@ -5,6 +5,7 @@ import { S, esc, hoje } from './base.js';
 import { dupla, bolinhas, selo, anelPassos, DUAS_LINHAS } from './partes.js';
 import { faixaHabitos } from './habitos.js';
 import { navegacao, historicoEu, historicoCasal } from './historico.js';
+import { cartaoBalancoDia, balancoCasalDia } from './balanco.js';
 
 const F = 'font-family: Inter, system-ui, sans-serif;';
 const CARTAO = 'background: #FFFFFF; border: 1px solid #E3E8F0; border-radius: 14px;';
@@ -270,6 +271,7 @@ function saudeEu() {
         ${pequeno('passos', 'Passos', d.passos != null ? R.num(d.passos) : '—')}
         ${pequeno('peso', 'Peso', p ? `${R.num(p.kg, 1, 2)} kg${diff}` : '—', linhaTmb)}
       </div>
+      ${cartaoBalancoDia(d)}
       ${aviso}
       ${faixaHabitos(d.habitos, d.registros, dia)}
       <button type="button" data-acao="fechar-dia" style="margin-top: auto; height: 50px; border-radius: 14px; border: 1.5px solid #1F5FBF; background: #FFFFFF; color: #1F5FBF; ${F} font-size: 15px; font-weight: 600">Fechar meu dia</button>
@@ -387,6 +389,7 @@ function saudeCasal() {
           ${sono(pessoas[0])}${sono(pessoas[1])}
         </div>
       </div>
+      ${d.balanco ? balancoCasalDia(d.balanco, d.chaves, dia) : ''}
       <div style="${CARTAO} padding: 12px 16px; display: flex; flex-direction: column; gap: 10px">
         <div style="display: flex; align-items: baseline; justify-content: space-between">
           <span style="font-size: 14px; font-weight: 600">Dias vencidos na semana</span>

@@ -92,6 +92,20 @@ test('histórico: períodos, fatias, médias, peso e placar', () => {
   assert.deepEqual(p.a.porMeta, { agua: { ok: 1, total: 1 } });
 });
 
+test('balanço: gasto menos comido, cor e totais', () => {
+  const b = (medido, estimado, comido, meta) => R.balancoDia({ medido, estimado, comido, meta });
+  assert.deepEqual(b(2400, 2000, 2200, 2300), { gasto: 2400, medido: true, comido: 2200, saldo: 200, acimaDaMeta: false, cor: 'dentro' });
+  assert.deepEqual([b(null, 2000, 2200, 2300).saldo, b(null, 2000, 2200, 2300).cor, b(null, 2000, 2200, 2300).medido], [-200, 'fora', false]);
+  assert.equal(b(3000, null, 2500, 2000).cor, 'fora');          // déficit, mas acima da meta
+  assert.equal(b(2000, null, 2000, 0).cor, 'dentro');
+  assert.deepEqual([b(2400, 2000, null, 2000).cor, b(2400, 2000, null, 2000).saldo], ['sem', null]);
+  assert.deepEqual([b(0, null, 1500, null).gasto, b(0, null, 1500, null).cor], [null, 'sem']);
+  assert.equal(b(null, null, 1500, 2000).cor, 'dentro');
+  const r = R.resumoBalanco([b(2500, null, 2000), b(2000, null, 2300), b(2500, null, null)]);
+  assert.deepEqual(r, { comRegistro: 2, dentro: 1, total: 200, media: 100, mediaComido: 2150 });
+  assert.deepEqual(R.resumoBalanco([]), { comRegistro: 0, dentro: 0, total: null, media: null, mediaComido: null });
+});
+
 test('dia da semana do plano: segunda = 1, domingo = 7', () => {
   assert.equal(R.diaSemana('2026-11-23'), 1);
   assert.equal(R.diaSemana('2026-11-29'), 7);

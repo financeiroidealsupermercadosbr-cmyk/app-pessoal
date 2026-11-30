@@ -151,6 +151,15 @@ button:disabled { cursor: default; }
 .historico small { font-size: 10px; color: #5B6577; }
 .curva { width: 100%; height: auto; display: block; overflow: visible; }
 
+/* Balanço: uma linha por dia ou semana */
+.saldo { display: grid; grid-template-columns: 46px minmax(0, 1fr) 138px; align-items: center; gap: 8px; min-height: 28px; }
+.saldo-nome { font-size: 12px; color: #334155; }
+.saldo-trilho { height: 8px; border-radius: 99px; background: #E8ECF2; overflow: hidden; }
+.saldo-trilho > span { display: block; height: 8px; border-radius: 99px; }
+.saldo-texto { font-size: 12px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.saldo-texto small { display: block; font-size: 10px; font-weight: 400; color: #5B6577; }
+.saldos td { font-size: 12px; }
+
 /* Hábitos: faixa de uma linha, rola para o lado */
 .habitos { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .habitos-titulo { font-size: 12px; color: #5B6577; }

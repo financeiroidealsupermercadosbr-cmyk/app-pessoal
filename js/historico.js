@@ -2,6 +2,7 @@
 import * as R from './regras.js';
 import { S, sb, ok, esc, hoje } from './base.js';
 import { dupla } from './partes.js';
+import { lerBalanco, balancoPeriodo, balancoCasalPeriodo } from './balanco.js';
 
 const CARTAO = 'background: #FFFFFF; border: 1px solid #E3E8F0; border-radius: 14px;';
 
@@ -11,23 +12,25 @@ export async function lerHistorico(chave) {
   const p = R.periodo(tipo, Number(recuo), hoje());
   if (quem === 'casal') {
     if (!S.casalId) return { p, tipo, fechamentos: [], chaves: [] };
-    const [fechamentos, chaves] = await Promise.all([
+    const [fechamentos, chaves, balanco] = await Promise.all([
       sb.rpc('placar_casal', { p_de: p.de, p_ate: p.ate }).then(ok),
-      sb.from('compartilhamento').select('user_id,placar').in('user_id', [S.eu, S.parceiroId]).then(ok),
+      sb.from('compartilhamento').select('user_id,placar,treinos,peso,alimentacao').in('user_id', [S.eu, S.parceiroId]).then(ok),
+      lerBalanco([S.eu, S.parceiroId], p.de, p.ate),
     ]);
-    return { p, tipo, fechamentos, chaves };
+    return { p, tipo, fechamentos, chaves, balanco };
   }
   const meu = (tabela, colunas) => sb.from(tabela).select(colunas).eq('user_id', S.eu);
   const noPeriodo = (tabela, colunas) => meu(tabela, colunas).gte('data', p.de).lte('data', p.ate);
-  const [metas, nutricao, agua, atividade, treinos, pesos] = await Promise.all([
+  const [metas, nutricao, agua, atividade, treinos, pesos, balanco] = await Promise.all([
     meu('saude_metas', 'vigente_desde,kcal,agua_ml').lte('vigente_desde', p.ate).then(ok),
     noPeriodo('v_nutricao_dia', 'data,kcal,proteina_g,tem_estimativa').then(ok),
     noPeriodo('v_agua_dia', 'data,ml').then(ok),
     noPeriodo('atividade_dia', 'data,passos').then(ok),
     noPeriodo('treinos', 'data,modalidade,descricao,duracao_min').then(ok),
     noPeriodo('peso', 'data,kg,criado_em').then(ok),
+    lerBalanco([S.eu], p.de, p.ate),
   ]);
-  return { p, tipo, metas, nutricao, agua, atividade, treinos, pesos };
+  return { p, tipo, metas, nutricao, agua, atividade, treinos, pesos, balanco };
 }
 
 export function navegacao(p, recuo) {
@@ -126,6 +129,7 @@ export function historicoEu(d) {
   </div>`);
 
   return `${medias}
+    ${balancoPeriodo(d.balanco, tipo, p)}
     ${cartao('Calorias', semana ? 'comidas por dia' : 'média por dia em cada semana', barrasKcal(grupos))}
     ${cartao('Passos, água e treino', `${d.treinos.length} treino${d.treinos.length === 1 ? '' : 's'}`, `${tabela}${semana ? '' : '<span class="suave">Passos e água: média por dia.</span>'}`)}
     ${cartao('Peso', '', curvaPeso(R.pesosPorDia(d.pesos), p.dias))}`;
@@ -151,7 +155,8 @@ export function historicoCasal(d) {
     return linha(tipo === 'semana' ? `${f.nome} ${Number(f.dias[0].slice(8))}` : f.nome, (i) => fracao(i ? s.b : s.a));
   }).join('');
 
-  return `${cartao('Metas batidas', tipo === 'semana' ? 'por dia' : 'por semana', tabela(tipo === 'semana' ? 'Dia' : 'Semana', porFatia + linha('Total', (i) => fracao(lados[i]))))}
+  return `${d.balanco ? balancoCasalPeriodo(d.balanco, d.chaves, tipo, p) : ''}
+    ${cartao('Metas batidas', tipo === 'semana' ? 'por dia' : 'por semana', tabela(tipo === 'semana' ? 'Dia' : 'Semana', porFatia + linha('Total', (i) => fracao(lados[i]))))}
     ${cartao('Meta por meta', 'dias batidos / fechados', tabela('Meta', METAS.map(([k, n]) =>
       linha(n, (i) => (lados[i].porMeta[k] ? `${lados[i].porMeta[k].ok}/${lados[i].porMeta[k].total}` : '—'))).join('')))}
     ${cartao('Dias vencidos', '', tabela('', linha('Venceu', (i) => (pessoas.every((x) => x.ve) ? String(lados[i].venceu) : '—'))))}`;

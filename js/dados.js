@@ -4,6 +4,7 @@ import * as R from './regras.js';
 import { S, sb, ok, hoje } from './base.js';
 import { COLUNAS_DEMANDA, ordenar } from './passos.js';
 import { lerHistorico } from './historico.js';
+import { lerBalanco } from './balanco.js';
 
 const meu = (tabela, colunas) => sb.from(tabela).select(colunas).eq('user_id', S.eu);
 
@@ -67,7 +68,7 @@ const leitores = {
       meu('v_nutricao_dia', '*').eq('data', dia).then(ok),
       meu('v_agua_dia', 'ml').eq('data', dia).then(ok),
       meu('treinos', 'modalidade,descricao,duracao_min,criado_em').eq('data', dia).order('criado_em', { ascending: false }).limit(1).then(ok),
-      meu('atividade_dia', 'passos').eq('data', dia).then(ok),
+      meu('atividade_dia', 'passos,kcal_total').eq('data', dia).then(ok),
       meu('peso', 'kg,data,criado_em').order('data', { ascending: false }).order('criado_em', { ascending: false }).limit(60).then(ok),
       meu('refeicoes', 'id').eq('data', dia).limit(1).then(ok),
       meu('fechamentos', 'detalhe').eq('data', dia).then(ok),
@@ -85,6 +86,7 @@ const leitores = {
       aguaMl: Number(agua[0]?.ml || 0),
       treino: treinos[0] || null,
       passos: atividade[0]?.passos ?? null,
+      gastoMedido: atividade[0]?.kcal_total ?? null,
       pesos,
       temRefeicao: refeicoes.length > 0,
       descanso: !!fechado[0]?.detalhe?.treino?.descanso,
@@ -99,17 +101,18 @@ const leitores = {
   },
 
   async casal() {
-    if (!S.casalId) return { fechamentos: [], chaves: [], habitos: [], noites: [] };
+    if (!S.casalId) return { fechamentos: [], chaves: [], habitos: [], noites: [], balanco: null };
     const dia = hoje();
     const ids = [S.eu, S.parceiroId];
-    const [fechamentos, chaves, habitos, noites] = await Promise.all([
+    const [fechamentos, chaves, habitos, noites, balanco] = await Promise.all([
       // o banco entrega o meu completo e o do outro só com o que ele compartilha
       sb.rpc('placar_casal', { p_de: R.segundaDe(dia), p_ate: dia }).then(ok),
       sb.from('compartilhamento').select('user_id,placar,treinos,agua,peso,alimentacao').in('user_id', ids).then(ok),
       sb.from('habitos').select('id,user_id,nome').in('user_id', ids).then(ok),
       sb.from('habito_registros').select('habito_id,user_id').in('user_id', ids).eq('data', R.somaDias(dia, -1)).then(ok),
+      lerBalanco(ids, dia, dia),
     ]);
-    return { fechamentos, chaves, habitos, noites };
+    return { fechamentos, chaves, habitos, noites, balanco };
   },
 };
 

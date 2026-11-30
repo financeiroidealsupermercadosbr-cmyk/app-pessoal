@@ -376,6 +376,40 @@ export function placarPeriodo(fechamentos, idA, idB, dias) {
   return { a: { ...soma(idA), venceu: venceu.a }, b: { ...soma(idB), venceu: venceu.b } };
 }
 
+/* ---------- Balanço ---------- */
+const kcalOuNada = (v) => (v == null || !(Number(v) >= 0) ? null : Math.round(Number(v)));
+/**
+ * saldo = gasto − comido (positivo = déficit). Gasto medido do dia; sem ele, o estimado.
+ * cor: dentro (déficit e até a meta), fora (superávit ou acima da meta), sem (nada registrado).
+ */
+export function balancoDia({ medido, estimado, comido, meta }) {
+  const m = kcalOuNada(medido) || null;
+  const gasto = m ?? (kcalOuNada(estimado) || null);
+  const c = kcalOuNada(comido);
+  const saldo = gasto == null || c == null ? null : gasto - c;
+  const acimaDaMeta = c != null && meta > 0 && c > meta;
+  let cor = 'sem';
+  if (c != null) {
+    if ((saldo != null && saldo < 0) || acimaDaMeta) cor = 'fora';
+    else if (saldo != null || meta > 0) cor = 'dentro';
+  }
+  return { gasto, medido: m != null, comido: c, saldo, acimaDaMeta, cor };
+}
+
+/** Total e média só dos dias com refeição registrada. */
+export function resumoBalanco(dias) {
+  const com = dias.filter((d) => d.comido != null);
+  const saldos = com.filter((d) => d.saldo != null).map((d) => d.saldo);
+  const total = saldos.length ? saldos.reduce((a, b) => a + b, 0) : null;
+  return {
+    comRegistro: com.length,
+    dentro: com.filter((d) => d.cor === 'dentro').length,
+    total,
+    media: total == null ? null : Math.round(total / saldos.length),
+    mediaComido: com.length ? Math.round(com.reduce((s, d) => s + d.comido, 0) / com.length) : null,
+  };
+}
+
 /* ---------- Casal ---------- */
 const nota = (f) => (f && f.metas_total > 0 ? f.metas_batidas / f.metas_total : 0);
 
