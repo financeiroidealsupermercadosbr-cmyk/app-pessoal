@@ -61,7 +61,7 @@ const leitores = {
 
   async saude() {
     const dia = hoje();
-    const [metas, nutricao, agua, treinos, atividade, pesos, refeicoes, fechado, corpo, vcorpo, plano] = await Promise.all([
+    const [metas, nutricao, agua, treinos, atividade, pesos, refeicoes, fechado, corpo, vcorpo, plano, habitos, registros] = await Promise.all([
       meu('saude_metas', '*').lte('vigente_desde', dia).order('vigente_desde', { ascending: false }).limit(1).then(ok),
       meu('v_nutricao_dia', '*').eq('data', dia).then(ok),
       meu('v_agua_dia', 'ml').eq('data', dia).then(ok),
@@ -73,6 +73,9 @@ const leitores = {
       meu('corpo', 'sexo,nascimento,idade_informada,altura_cm,peso_informado_kg,atividade').then(ok),
       meu('v_corpo', 'idade,peso_kg,peso_data,tmb_kcal,gasto_kcal,kcal_sugerida').then(ok),
       meu('plano_treino', 'dia_semana,titulo,descanso,exercicios').order('dia_semana').then(ok),
+      meu('habitos', 'id,nome,vezes_semana,ativo').order('criado_em').order('nome').then(ok),
+      // desde o domingo anterior: na segunda, a noite de ontem ainda precisa aparecer marcada
+      meu('habito_registros', 'habito_id,data').gte('data', R.somaDias(R.segundaDe(dia), -1)).then(ok),
     ]);
     return {
       dia,
@@ -88,20 +91,24 @@ const leitores = {
       corpo: corpo[0] || null,
       vcorpo: vcorpo[0] || null,
       plano,
+      habitos,
+      registros,
       planoHoje: plano.find((p) => p.dia_semana === R.diaSemana(dia)) || null,
     };
   },
 
   async casal() {
-    if (!S.casalId) return { fechamentos: [], chaves: [] };
+    if (!S.casalId) return { fechamentos: [], chaves: [], habitos: [], noites: [] };
     const dia = hoje();
     const ids = [S.eu, S.parceiroId];
-    const [fechamentos, chaves] = await Promise.all([
+    const [fechamentos, chaves, habitos, noites] = await Promise.all([
       // o banco entrega o meu completo e o do outro só com o que ele compartilha
       sb.rpc('placar_casal', { p_de: R.segundaDe(dia), p_ate: dia }).then(ok),
       sb.from('compartilhamento').select('user_id,placar,treinos,agua,peso,alimentacao').in('user_id', ids).then(ok),
+      sb.from('habitos').select('id,user_id,nome').in('user_id', ids).then(ok),
+      sb.from('habito_registros').select('habito_id,user_id').in('user_id', ids).eq('data', R.somaDias(dia, -1)).then(ok),
     ]);
-    return { fechamentos, chaves };
+    return { fechamentos, chaves, habitos, noites };
   },
 };
 

@@ -206,6 +206,13 @@ export function fechamento({ meta, nutricao, aguaMl, treino, temRefeicao, descan
   };
 }
 
+/* ---------- Hábitos ---------- */
+/** "Na cama até 23h" vale para a noite anterior. */
+export const ehSono = (nome) => semAcento(nome).toLowerCase().trim() === 'na cama ate 23h';
+export const dataDoHabito = (h, dia) => (ehSono(h.nome) ? somaDias(dia, -1) : dia);
+export const feitosNaSemana = (registros, habitoId, dia) =>
+  registros.filter((r) => r.habito_id === habitoId && r.data >= segundaDe(dia) && r.data <= dia).length;
+
 /* ---------- Corpo ---------- */
 export const ATIVIDADES = [
   ['sedentario', 'Sedentário', 1200], ['leve', 'Leve', 1375], ['moderado', 'Moderado', 1465],

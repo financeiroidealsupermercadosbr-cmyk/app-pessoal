@@ -3,6 +3,7 @@ import { carregarPessoas, ler } from './dados.js';
 import * as T from './telas.js';
 import * as F from './folhas.js';
 import * as H from './saude.js';
+import { marcarHabito, meusHabitos } from './habitos.js';
 import { fecharFolha, aoSalvar } from './folha.js';
 
 const topo = $('#topo');
@@ -138,6 +139,8 @@ const acoes = {
   registrar: H.registrar,
   'fechar-dia': async () => { await recarregar('saude'); H.fecharDia(); },
   compartilhar: () => H.compartilhamento(),
+  habitos: () => meusHabitos(),
+  habito: (id) => marcarHabito(id, { desenhar, recarregar: () => recarregar('saude') }),
 };
 
 $('#app').addEventListener('click', (e) => {

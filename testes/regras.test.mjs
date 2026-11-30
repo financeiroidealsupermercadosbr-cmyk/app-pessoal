@@ -66,6 +66,13 @@ test('refeição: tipo pelo horário, rótulo para 100 g, quantidade', () => {
   assert.deepEqual([a.marca, a.porcao_g, a.kcal_100g, a.carbo_100g, a.proteina_100g, a.conferido], ['Marca', 350, 44, 10.6, null, false]);
 });
 
+test('hábitos: sono vale para ontem; conta só a semana', () => {
+  assert.equal(R.dataDoHabito({ nome: 'Na cama até 23h' }, '2026-11-23'), '2026-11-22');
+  assert.equal(R.dataDoHabito({ nome: 'Leitura da Bíblia' }, '2026-11-23'), '2026-11-23');
+  const reg = ['2026-11-22', '2026-11-23', '2026-11-25'].map((data) => ({ habito_id: 'h', data }));
+  assert.equal(R.feitosNaSemana(reg, 'h', '2026-11-29'), 2);
+});
+
 test('dia da semana do plano: segunda = 1, domingo = 7', () => {
   assert.equal(R.diaSemana('2026-11-23'), 1);
   assert.equal(R.diaSemana('2026-11-29'), 7);

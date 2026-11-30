@@ -128,6 +128,17 @@ button:disabled { cursor: default; }
 .novo-passo input { flex-grow: 1; width: 0; min-width: 0; height: 44px; box-sizing: border-box; border-radius: 12px; border: 1px solid #D5DCE6; background: #F7F9FC; padding: 0 12px; font-size: 16px; color: #0F172A; }
 @media (prefers-reduced-motion: reduce) { .anel-passos .progresso, .anel-passos .certo, .passo, .passo-check, .passo .traco, .passo-titulo { transition: none !important; } }
 
+/* Hábitos: faixa de uma linha, rola para o lado */
+.habitos { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.habitos-titulo { font-size: 12px; color: #5B6577; }
+.habitos-linha { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.habito { display: flex; flex-direction: column; align-items: center; gap: 3px; flex-shrink: 0; }
+.habito-chip { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px 0 9px; border-radius: 99px; border: 1px solid #D5DCE6; background: #FFFFFF; color: #0F172A; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.habito-chip[aria-pressed="true"] { border-color: #15803D; background: #E5F5EA; }
+.habito-chip small { font-size: 10px; color: #5B6577; }
+.habito-conta { font-size: 10px; color: #5B6577; }
+.habito-campos { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: 10px; align-items: end; }
+
 /* Filtros de meta quando são muitos */
 .rolagem { display: flex; gap: 6px; overflow-x: auto; padding: 16px 16px 0; scrollbar-width: none; }
 .rolagem .chip { flex-shrink: 0; }

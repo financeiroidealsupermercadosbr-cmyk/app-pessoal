@@ -3,6 +3,7 @@ import * as R from './regras.js';
 import * as I from './icones.js';
 import { S, esc, hoje } from './base.js';
 import { dupla, bolinhas, selo, anelPassos, DUAS_LINHAS } from './partes.js';
+import { faixaHabitos } from './habitos.js';
 
 const F = 'font-family: Inter, system-ui, sans-serif;';
 const CARTAO = 'background: #FFFFFF; border: 1px solid #E3E8F0; border-radius: 14px;';
@@ -171,7 +172,11 @@ const link = (acao, texto) =>
 function saudeEu() {
   const d = S.dados.saude;
   const dia = hoje();
-  const topo = cabecalho(R.dataExtensoCurta(dia), 'Meu dia', seletor(), 18);
+  const engrenagem = `<div style="display: flex; align-items: center; gap: 8px">
+    ${seletor()}
+    <button type="button" data-acao="habitos" aria-label="Meus hábitos" style="width: 36px; height: 36px; border-radius: 10px; border: 0; background: rgba(255,255,255,0.16); color: #FFFFFF; display: flex; align-items: center; justify-content: center">${I.engrenagem}</button>
+  </div>`;
+  const topo = cabecalho(R.dataExtensoCurta(dia), 'Meu dia', engrenagem, 18);
   if (!d) return { topo, conteudo: '<div class="corpo"></div>' };
 
   const meta = d.meta;
@@ -263,6 +268,7 @@ function saudeEu() {
         ${pequeno('peso', 'Peso', p ? `${R.num(p.kg, 1, 2)} kg${diff}` : '—', linhaTmb)}
       </div>
       ${aviso}
+      ${faixaHabitos(d.habitos, d.registros, dia)}
       <button type="button" data-acao="fechar-dia" style="margin-top: auto; height: 50px; border-radius: 14px; border: 1.5px solid #1F5FBF; background: #FFFFFF; color: #1F5FBF; ${F} font-size: 15px; font-weight: 600">Fechar meu dia</button>
     </div>`,
   };
@@ -327,6 +333,16 @@ function saudeCasal() {
       <span style="font-size: ${valor === 'não compartilhado' ? 9.5 : 11}px; line-height: 1.15; text-align: center; color: #5B6577">${valor}</span>
     </div>`;
   };
+  // só com o placar ligado; sem o hábito visível (ou sem o hábito), não há o que afirmar
+  const sono = (p) => {
+    const h = p.placar ? (d.habitos || []).find((x) => x.user_id === p.id && R.ehSono(x.nome)) : null;
+    const ok = !!h && d.noites.some((n) => n.habito_id === h.id);
+    const texto = !p.placar || (!h && p.id !== S.eu) ? 'não compartilhado' : '';
+    return `<div data-sono style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+      <span style="${bolinhaOk(ok)}">${ok ? '✔' : '–'}</span>
+      <span style="font-size: 9.5px; line-height: 1.15; text-align: center; color: #5B6577">${texto}</span>
+    </div>`;
+  };
   const linhas = [
     ['calorias', 'Calorias', 'dentro da meta'],
     ['proteina', 'Proteína', 'bateu o mínimo'],
@@ -359,6 +375,13 @@ function saudeCasal() {
           </div>
           ${celula(pessoas[0], chave)}${celula(pessoas[1], chave)}
         </div>`).join('')}
+        <div style="display: grid; grid-template-columns: 1fr 70px 70px; align-items: center; min-height: 44px; border-top: 1px solid #EDF0F4">
+          <div style="display: flex; flex-direction: column; gap: 1px">
+            <span style="font-size: 14px; font-weight: 500">Dormiu até 23h</span>
+            <span style="font-size: 11px; color: #5B6577">ontem à noite</span>
+          </div>
+          ${sono(pessoas[0])}${sono(pessoas[1])}
+        </div>
       </div>
       <div style="${CARTAO} padding: 12px 16px; display: flex; flex-direction: column; gap: 10px">
         <div style="display: flex; align-items: baseline; justify-content: space-between">
